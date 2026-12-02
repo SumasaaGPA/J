@@ -152,6 +152,7 @@ a:hover { text-decoration: underline; }
 .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #24335e; color: #c8d2ee; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
 .tag-t { background: #5a1c22; color: #ffcfd3; }
 .tag-b { background: #173f3a; color: #c6f5ea; }
+.tag-k { background: #4a3a0e; color: #ffe9a8; }
 .tag-done { background: #1d6b45; color: #d7ffe8; }
 
 /* 予選ブロックの星取表 */
@@ -187,6 +188,52 @@ a:hover { text-decoration: underline; }
 .b-rank1 { color: var(--gold); }
 .b-rank2 { color: var(--silver); }
 .b-rank3 { color: var(--bronze); }
+/* スマサーリーグ */
+.jump { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+.league-sec { margin-top: 28px; scroll-margin-top: 16px; }
+.league-title { font-size: 19px; font-weight: 900; margin: 0 0 4px; padding-left: 10px; border-left: 4px solid var(--red); }
+
+/* 決勝トーナメント表。各ラウンドを列にし、試合カードを上下均等に配置して左右の対応を保つ */
+.bk-scroll { overflow-x: auto; margin: 12px -4px 8px; padding: 0 4px 6px; }
+.bk { display: grid; grid-template-columns: repeat(var(--cols), minmax(190px, 1fr)); gap: 18px; min-width: min-content; }
+.bk-col { display: flex; flex-direction: column; min-width: 0; }
+.bk-col-title { font-size: 12.5px; font-weight: 700; color: var(--muted); text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.bk-col-body { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 12px; }
+.bk-match { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel-2); }
+.bk-match.next { border: 1.5px dashed var(--accent); }
+.bk-match.void { opacity: .35; }
+.bk-row { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; color: var(--text); font-size: 13.5px; font-weight: 700; }
+.bk-row + .bk-row { border-top: 1px solid var(--line); }
+a.bk-row:hover { background: #ffffff08; text-decoration: none; }
+.bk-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-logo { width: 24px; height: 24px; font-size: 11px; border-radius: 5px; }
+.bk-mark { flex: none; font-size: 11px; font-weight: 900; padding: 1px 6px; border-radius: 4px; }
+.bk-row.win { background: linear-gradient(90deg, #4ade8022, transparent 80%); }
+.bk-row.win .bk-mark { background: #1d6b45; color: #d7ffe8; }
+.bk-row.win .bk-mark.bye { background: #24335e; color: #c8d2ee; }
+.bk-row.lose { opacity: .38; filter: grayscale(1); }
+.bk-row.lose .bk-name { text-decoration: line-through; text-decoration-thickness: 1px; }
+.bk-row.lose .bk-mark { background: #3a2026; color: #ffcfd3; }
+.bk-row.tbd .bk-name, .bk-row.empty .bk-name { color: var(--muted); font-weight: 400; }
+.alive { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 2px; }
+.alive-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 99px; font-size: 13px; font-weight: 700; color: var(--text); background: #1d6b4533; border: 1px solid #4ade8055; }
+.alive-chip:hover { text-decoration: none; border-color: var(--up); }
+.chip-logo { width: 20px; height: 20px; font-size: 10px; border-radius: 50%; }
+.champion { display: flex; align-items: center; gap: 14px; margin: 12px 0 4px; padding: 14px 16px; border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 20%, transparent), transparent 75%); }
+.champion small { display: block; color: var(--gold); font-weight: 700; font-size: 12px; letter-spacing: .1em; }
+.champion strong { font-size: 20px; }
+.champ-logo { width: 48px; height: 48px; font-size: 20px; }
+
+.bk-admin-title { margin-top: 28px; }
+.bk-slots { display: grid; gap: 10px; margin-bottom: 14px; }
+.bk-slot-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-2); }
+.bk-slot-no { grid-column: 1 / -1; font-size: 12px; font-weight: 700; color: var(--muted); }
+.bk-slot-pair .vs { font-family: "Roboto Condensed", sans-serif; font-weight: 700; color: var(--red); }
+.bk-slot-pair select { height: 40px; font-size: 14px; }
+.bk-slot-pair select.dup { border-color: var(--down); }
+@media (max-width: 760px) { .bk-slot-pair { grid-template-columns: 1fr; } .bk-slot-pair .vs { text-align: center; } }
+
 .block-opt { margin-bottom: 18px; }
 .block-opt .seg span { font-weight: 700; }
 .block-note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
@@ -345,7 +392,7 @@ label.btn { margin: 0 6px 6px 0; color: var(--text); }
   <nav class="main-nav">
     <div class="wrap nav-inner">
       <a href="#/" class="nav-item" data-nav="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h4V10H3v10zm7 0h4V4h-4v16zm7 0h4v-7h-4v7z"/></svg><span>ランキング</span></a>
-      <a href="#/blocks" class="nav-item" data-nav="blocks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h8v8h-8v-8zm2 2v4h4v-4h-4z"/></svg><span>予選</span></a>
+      <a href="#/league" class="nav-item" data-nav="league"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6v2H4v4h4v2H2V4zm0 10h6v2H4v4h4v2H2v-8zm8-5h4v2h-2v6h2v2h-4V9zm6 3h6v2h-6v-2z"/></svg><span>スマサーリーグ</span></a>
       <a href="#/circles" class="nav-item" data-nav="circles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 104.47 10.03l4.75 4.75 1.41-1.41-4.75-4.75A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg><span>サークル検索</span></a>
       <a href="#/match" class="nav-item" data-nav="match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v2h-2v2a5 5 0 01-4 4.9V15h3v2H8v-2h3v-3.1A5 5 0 017 7V5H5V3zm4 2v2a3 3 0 006 0V5H9zM6 19h12v2H6z"/></svg><span>勝敗登録</span></a>
       <a href="#/settings" class="nav-item" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 3a9 9 0 00-.32-1.6l2-1.55-2-3.46-2.36.96a8.9 8.9 0 00-2.77-1.6L15 1h-4l-.49 2.75a8.9 8.9 0 00-2.77 1.6l-2.36-.96-2 3.46 2 1.55a9 9 0 000 3.2l-2 1.55 2 3.46 2.36-.96a8.9 8.9 0 002.77 1.6L11 23h4l.49-2.75a8.9 8.9 0 002.77-1.6l2.36.96 2-3.46-2-1.55c.2-.52.3-1.06.32-1.6z"/></svg><span>設定</span></a>
@@ -508,6 +555,77 @@ async function fetchBlocks() {
       matches: matches.filter(m => m.block_id === b.id),
     }));
 }
+// ================================================================ 決勝トーナメント
+// 決勝トーナメントの表がまだ無いデータベースでは null を返す
+async function fetchBracket() {
+  let slots, matches, settings;
+  try {
+    [slots, matches, settings] = await Promise.all([
+      rest('bracket_slots?select=slot,circle_id&order=slot.asc'),
+      rest('bracket_matches?select=round,pos,event_id,winner_id,loser_id'),
+      rest('app_settings?select=key,value'),
+    ]);
+  } catch (e) {
+    if (/bracket_slots|bracket_matches|app_settings/.test(e.message)) return null;
+    throw e;
+  }
+  const opt = Object.fromEntries(settings.map(s => [s.key, s.value]));
+  return { slots: slots.map(s => s.circle_id), matches, leagueFirst: opt.league_first === 'bracket' ? 'bracket' : 'blocks' };
+}
+
+function roundName(r, rounds) {
+  if (r === rounds) return '決勝';
+  if (r === rounds - 1) return '準決勝';
+  if (r === rounds - 2) return '準々決勝';
+  return `${r}回戦`;
+}
+
+// 勝ち上がりの計算（データベースの bracket_advancer と同じ規則）。
+// 0 = 誰もいない（空き枠同士）、null = 未定、それ以外 = サークル ID
+function bracketModel(slots, matches) {
+  const n = slots.length;
+  let rounds = 0;
+  for (let k = n; k > 1; k /= 2) rounds++;
+  const result = new Map(matches.map(m => [`${m.round}-${m.pos}`, m]));
+  const memo = new Map();
+  const adv = (r, p) => {
+    const key = `${r}-${p}`;
+    if (memo.has(key)) return memo.get(key);
+    let v;
+    if (r === 0) v = slots[p] || 0;
+    else {
+      const a = adv(r - 1, p * 2), b = adv(r - 1, p * 2 + 1);
+      if (a === 0) v = b;
+      else if (b === 0) v = a;
+      else if (a == null || b == null) v = null;
+      else v = result.has(key) ? result.get(key).winner_id : null;
+    }
+    memo.set(key, v);
+    return v;
+  };
+  const roundsList = [];
+  for (let r = 1; r <= rounds; r++) {
+    const ms = [];
+    for (let p = 0; p < n / 2 ** r; p++) {
+      const a = adv(r - 1, p * 2), b = adv(r - 1, p * 2 + 1);
+      const res = result.get(`${r}-${p}`) || null;
+      ms.push({ round: r, pos: p, a, b, result: res,
+        bye: (a === 0) !== (b === 0),          // 片方だけ空き → 不戦勝
+        empty: a === 0 && b === 0,
+        playable: a > 0 && b > 0 && !res });
+    }
+    roundsList.push(ms);
+  }
+  // 敗退したサークル（負けたラウンド）と、まだ負けていないサークル
+  const lostIn = new Map(matches.map(m => [m.loser_id, m.round]));
+  const entrants = slots.filter(Boolean);
+  const champion = rounds ? adv(rounds, 0) || null : null;
+  return { n, rounds, list: roundsList, champion,
+    alive: entrants.filter(id => !lostIn.has(id)), lostIn, eventRound: new Map(matches.map(m => [m.event_id, m.round])),
+    // この 2 サークルが戦う予定の、結果未登録の試合
+    pending: (x, y) => roundsList.flat().find(m => m.playable && ((m.a === x && m.b === y) || (m.a === y && m.b === x))) || null };
+}
+
 const pairKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
 function playedPair(block, a, b) { return block.matches.some(m => pairKey(m.winner_id, m.loser_id) === pairKey(a, b)); }
 
@@ -562,7 +680,7 @@ async function adminRpc(fn, args = {}) {
 let seq = 0, refresher = null;
 const routes = [
   [/^\/?$/, 'ranking', viewRanking],
-  [/^\/blocks$/, 'blocks', viewBlocks],
+  [/^\/(league|blocks)$/, 'league', viewLeague],
   [/^\/circles$/, 'circles', viewCircles],
   [/^\/circles\/(\d+)$/, 'circles', viewCircle],
   [/^\/match$/, 'match', viewMatch],
@@ -634,26 +752,80 @@ function viewRanking(_, alive) {
   load();
 }
 
-// ================================================================ 予選
-function viewBlocks(_, alive) {
-  document.title = '予選 | スマサーGPA';
-  view.innerHTML = `<h1 class="page-title">予選ブロック</h1>
-    <p class="muted small">進行中は、サークル名の横に勝ち数による暫定順位を表示します。総当たりが終わると順位が確定します。確定順位は勝ち数で決まり、同数のときは直接対決の結果で決めます（三つ巴などで決まらない場合は同列）。レートとは関係ありません。</p>
-    <div id="blocks"><section class="panel"><p class="loading">読み込み中…</p></section></div>`;
+// ================================================================ スマサーリーグ（予選 + 決勝トーナメント）
+function viewLeague(_, alive) {
+  document.title = 'スマサーリーグ | スマサーGPA';
+  view.innerHTML = `<h1 class="page-title">スマサーリーグ</h1>
+    <p class="muted small">予選ブロックを勝ち残ったサークルが、シングルイリミネーションの決勝トーナメントで優勝を争います。</p>
+    <div class="jump" id="jump"></div>
+    <div id="league"><section class="panel"><p class="loading">読み込み中…</p></section></div>`;
+  $('jump').addEventListener('click', e => {
+    const b = e.target.closest('[data-jump]');
+    if (b) $(b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   async function load() {
     try {
-      const [blocks, list] = await Promise.all([fetchBlocks(), fetchRanking()]);
+      const [blocks, bracket, list] = await Promise.all([fetchBlocks(), fetchBracket(), fetchRanking()]);
       if (!alive()) return;
-      if (blocks === null) { $('blocks').innerHTML = '<section class="panel"><p class="muted">予選機能は準備中です。</p></section>'; return; }
-      if (!blocks.length) { $('blocks').innerHTML = '<section class="panel"><p class="muted">現在、予選ブロックはありません。</p></section>'; return; }
       const byId = new Map(list.map(c => [c.id, c]));
-      $('blocks').innerHTML = blocks.map(b => blockTableHtml(b, byId)).join('');
+      const sections = {
+        blocks: `<section id="sec-blocks" class="league-sec">
+          <h2 class="league-title">予選</h2>
+          <p class="muted small">進行中は、サークル名の横に勝ち数による暫定順位を表示します。総当たりが終わると順位が確定します。確定順位は勝ち数で決まり、同数のときは直接対決の結果で決めます（三つ巴などで決まらない場合は同列）。レートとは関係ありません。</p>
+          ${blocks === null ? '<section class="panel"><p class="muted">予選機能は準備中です。</p></section>'
+            : blocks.length ? blocks.map(b => blockTableHtml(b, byId)).join('')
+            : '<section class="panel"><p class="muted">現在、予選ブロックはありません。</p></section>'}
+        </section>`,
+        bracket: `<section id="sec-bracket" class="league-sec">
+          <h2 class="league-title">決勝トーナメント</h2>
+          ${bracket === null ? '<section class="panel"><p class="muted">決勝トーナメント機能は準備中です。</p></section>' : bracketHtml(bracket, byId)}
+        </section>`,
+      };
+      const order = bracket && bracket.leagueFirst === 'bracket' ? ['bracket', 'blocks'] : ['blocks', 'bracket'];
+      $('league').innerHTML = order.map(k => sections[k]).join('');
+      $('jump').innerHTML = order.map(k => `<button type="button" class="tab" data-jump="sec-${k}">${k === 'blocks' ? '予選' : '決勝トーナメント'}</button>`).join('');
     } catch (e) {
-      if (alive() && $('blocks').querySelector('.loading')) $('blocks').innerHTML = `<section class="panel"><p class="error">${esc(e.message)}</p></section>`;
+      if (alive() && $('league').querySelector('.loading')) $('league').innerHTML = `<section class="panel"><p class="error">${esc(e.message)}</p></section>`;
     }
   }
   refresher = load;
   load();
+}
+
+function bracketHtml(bracket, byId) {
+  if (bracket.slots.length < 2) return '<section class="panel"><p class="muted">決勝トーナメントはまだ組まれていません。</p></section>';
+  const m = bracketModel(bracket.slots, bracket.matches);
+  const name = id => { const c = byId.get(id); return c ? c.name : '（削除済み）'; };
+  const total = m.list.flat().filter(x => !x.bye && !x.empty).length;
+  const done = bracket.matches.length;
+  const status = m.champion ? '<span class="tag tag-done">全試合終了</span>' : `<span class="tag">${done} / ${total} 試合</span>`;
+  // 1 試合のうちの 1 サークル分の行。負けた側は暗く、勝った側は強調する
+  const row = (id, mt, side) => {
+    if (id === 0) return '<div class="bk-row empty"><span class="bk-name">―（空き）</span></div>';
+    if (id == null) return '<div class="bk-row tbd"><span class="bk-name">未定</span></div>';
+    const c = byId.get(id) || { name: '（削除済み）' };
+    let cls = '', mark = '';
+    if (mt.result) {
+      cls = mt.result.winner_id === id ? ' win' : ' lose';
+      mark = mt.result.winner_id === id ? '<span class="bk-mark">勝</span>' : '<span class="bk-mark">負</span>';
+    } else if (mt.bye) { cls = ' win'; mark = '<span class="bk-mark bye">不戦勝</span>'; }
+    return `<a class="bk-row${cls}" href="#/circles/${id}">${logoHtml(c, 'bk-logo')}<span class="bk-name">${esc(c.name)}</span>${mark}</a>`;
+  };
+  const cols = m.list.map((ms, i) => `<div class="bk-col">
+      <div class="bk-col-title">${roundName(i + 1, m.rounds)}</div>
+      <div class="bk-col-body">${ms.map(mt => `<div class="bk-match${mt.playable ? ' next' : ''}${mt.empty ? ' void' : ''}">
+          ${row(mt.a, mt, 0)}${row(mt.b, mt, 1)}</div>`).join('')}</div>
+    </div>`).join('');
+  const aliveIds = m.alive.slice().sort((a, b) => byKana(byId.get(a) || { university: '' }, byId.get(b) || { university: '' }));
+  return `<section class="panel">
+    <div class="row-between"><h3 class="section-title">組み合わせ（${m.n} 枠）</h3>${status}</div>
+    ${m.champion ? `<div class="champion">${logoHtml(byId.get(m.champion) || { name: '?' }, 'champ-logo')}
+        <div><small>優勝</small><strong>${esc(name(m.champion))}</strong></div></div>`
+      : `<div class="alive"><span class="muted small">勝ち残り（${aliveIds.length}）</span>
+        ${aliveIds.map(id => `<a class="alive-chip" href="#/circles/${id}">${logoHtml(byId.get(id) || { name: '?' }, 'chip-logo')}${esc(name(id))}</a>`).join('')}</div>`}
+    <div class="bk-scroll"><div class="bk" style="--cols:${m.rounds}">${cols}</div></div>
+    <p class="muted small">負けたサークルは暗く表示されます。点線の枠は次に行われる試合です。</p>
+  </section>`;
 }
 
 // 進行中の暫定順位: 勝ち数のみで決める（同数は同順位）。並びは勝ち数 → 負け数の少なさ → 大学名の読み順
@@ -743,10 +915,14 @@ async function viewCircle([id], alive) {
     <section class="panel"><h2 class="section-title">レート変動履歴</h2><div id="history"></div></section>`;
   const KIND = { match: '対戦', simple: '過去試合', bonus: 'ボーナス', adjust: '管理者調整', normalize: 'レート均一化' };
   try {
-    const [list, hist, blocks] = await Promise.all([fetchRanking(), rest(`history?circle_id=eq.${Number(id)}&order=id.desc`), fetchBlocks()]);
+    const [list, hist, blocks, bracket] = await Promise.all([fetchRanking(), rest(`history?circle_id=eq.${Number(id)}&order=id.desc`), fetchBlocks(), fetchBracket()]);
     if (!alive()) return;
     const blockByEvent = new Map();
     (blocks || []).forEach(b => b.matches.forEach(m => blockByEvent.set(m.event_id, b.name)));
+    if (bracket && bracket.slots.length >= 2) {
+      const bm = bracketModel(bracket.slots, bracket.matches);
+      bm.eventRound.forEach((r, ev) => blockByEvent.set(ev, `決勝トーナメント ${roundName(r, bm.rounds)}`));
+    }
     const c = list.find(x => x.id === Number(id));
     if (!c) { $('profile').innerHTML = '<p class="error">サークルが見つかりません</p>'; return; }
     document.title = `${c.name} | スマサーGPA`;
@@ -770,7 +946,10 @@ async function viewCircle([id], alive) {
         const tags = [];
         if (r.kind === 'match' && r.weight > 1) tags.push('<span class="tag tag-t">トーナメント</span>');
         if (r.kind === 'simple') tags.push('<span class="tag">過去試合</span>');
-        if (blockByEvent.has(r.event_id)) tags.push(`<span class="tag tag-b">${esc(blockByEvent.get(r.event_id))}</span>`);
+        if (blockByEvent.has(r.event_id)) {
+          const label = blockByEvent.get(r.event_id);
+          tags.push(`<span class="tag ${label.startsWith('決勝トーナメント') ? 'tag-k' : 'tag-b'}">${esc(label)}</span>`);
+        }
         main = `<span class="res res-${r.result}">${r.result === 'win' ? '勝' : '負'}</span>
           <span class="h-main">vs ${opp} ${tags.join('')}${r.reason ? `<span class="h-reason">${esc(r.reason)}</span>` : ''}</span>`;
       } else {
@@ -804,7 +983,7 @@ function viewMatch(_, alive) {
         <label><input type="radio" name="weight" value="normal" checked><span>通常試合</span></label>
         <label><input type="radio" name="weight" value="tournament"><span>トーナメント試合（×${TOURNAMENT_WEIGHT}）</span></label>
       </div></div>
-    <div class="field block-opt" id="blockOpt" hidden><span class="label">予選ブロック</span>
+    <div class="field block-opt" id="blockOpt" hidden><span class="label">スマサーリーグへの記録</span>
       <div class="seg" id="blockSeg"></div><p class="block-note" id="blockNote"></p></div>
     <div id="preview" class="preview" hidden></div>
     <p id="msg" class="error" hidden></p>
@@ -812,27 +991,40 @@ function viewMatch(_, alive) {
   </form>
   <dialog id="confirm" class="dialog"><h2>この内容で登録しますか？</h2><div id="confirmBody"></div>
     <div class="dialog-actions"><button class="btn" type="button" id="cancel">戻る</button><button class="btn primary" type="button" id="ok">登録する</button></div></dialog>`;
-  // blockPick: null = 自動（未登録の候補ブロックの先頭）、0 = 予選に記録しない、それ以外 = ブロック ID
-  let circles = {}, winner = null, blocks = [], blockPick = null, blockId = 0;
+  // 記録先の選択。値は 'k' = 決勝トーナメント、'b<ID>' = 予選ブロック、'n' = 記録しない。
+  // pick が null の間は自動（決勝トーナメントの未消化の対戦 → 未登録の予選ブロック の順に優先）
+  let circles = {}, winner = null, blocks = [], bracket = null, pick = null, choice = 'n', weightTouched = false;
   const sides = () => ({ a: circles[$('a').value], b: circles[$('b').value] });
   const weight = () => document.querySelector('input[name=weight]:checked').value;
-  const chosenBlock = () => blocks.find(b => b.id === blockId) || null;
-  // 2 サークルがそろって所属するブロックのうち、まだこの組み合わせを登録していないものを候補にする
+  const chosenBlock = () => choice[0] === 'b' ? blocks.find(b => `b${b.id}` === choice) || null : null;
+  const bracketMatch = () => {
+    const { a, b } = sides();
+    if (!bracket || bracket.slots.length < 2 || !a || !b) return null;
+    const m = bracketModel(bracket.slots, bracket.matches);
+    const mt = m.pending(a.id, b.id);
+    return mt ? { ...mt, label: roundName(mt.round, m.rounds) } : null;
+  };
   function renderBlockOpt() {
     const { a, b } = sides();
     const shared = a && b && a.id !== b.id ? blocks.filter(x => x.members.includes(a.id) && x.members.includes(b.id)) : [];
     const open = shared.filter(x => !playedPair(x, a.id, b.id));
     const done = shared.filter(x => playedPair(x, a.id, b.id));
-    const auto = open.length ? open[0].id : 0;
-    blockId = blockPick === null ? auto : (blockPick === 0 || open.some(x => x.id === blockPick) ? blockPick : auto);
-    $('blockOpt').hidden = !shared.length;
-    $('blockSeg').innerHTML = open.length ? open.map(x =>
-      `<label><input type="radio" name="block" value="${x.id}" ${blockId === x.id ? 'checked' : ''}><span>${esc(x.name)} の試合として記録</span></label>`).join('')
-      + `<label><input type="radio" name="block" value="0" ${blockId === 0 ? 'checked' : ''}><span>予選に記録しない</span></label>` : '';
+    const bm = bracketMatch();
+    const opts = [];
+    if (bm) opts.push(['k', `決勝トーナメント（${bm.label}）の試合として記録`]);
+    open.forEach(x => opts.push([`b${x.id}`, `${x.name} の試合として記録`]));
+    const auto = opts.length ? opts[0][0] : 'n';
+    choice = pick === null ? auto : (pick === 'n' || opts.some(o => o[0] === pick) ? pick : auto);
+    // 決勝トーナメントの試合は、試合の種類を自動で「トーナメント試合」にする（手で変えた場合はそのまま）
+    if (choice === 'k' && !weightTouched) document.querySelector('input[name=weight][value=tournament]').checked = true;
+    $('blockOpt').hidden = !opts.length && !done.length;
+    $('blockSeg').innerHTML = opts.length ? opts.map(([v, label]) =>
+      `<label><input type="radio" name="block" value="${v}" ${choice === v ? 'checked' : ''}><span>${esc(label)}</span></label>`).join('')
+      + `<label><input type="radio" name="block" value="n" ${choice === 'n' ? 'checked' : ''}><span>記録しない（レートのみ）</span></label>` : '';
     $('blockNote').textContent = done.length
-      ? `${done.map(x => `「${x.name}」`).join('')}ではこの組み合わせの試合が登録済みです${open.length ? '' : '（レートのみ反映されます）'}。` : '';
+      ? `${done.map(x => `「${x.name}」`).join('')}ではこの組み合わせの試合が登録済みです${opts.length ? '' : '（レートのみ反映されます）'}。` : '';
   }
-  $('blockSeg').addEventListener('change', e => { blockPick = Number(e.target.value); update(); });
+  $('blockSeg').addEventListener('change', e => { pick = e.target.value; update(); });
   function fill(list) {
     list.forEach(c => circles[c.id] = c);
     const opts = list.slice().sort(byKana).map(c => `<option value="${c.id}">${esc(c.university)} / ${esc(c.name)}</option>`).join('');
@@ -847,7 +1039,8 @@ function viewMatch(_, alive) {
     return `<div class="pv-row"><span class="res res-win">勝</span><span>${esc(w.name)}</span><span class="pv-rate">${fmtRate(w.rating_exact)} → ${fmtRate(w.rating_exact + gain)}</span><span class="h-delta up">${fmtDelta(roundHalfUp(gain))}</span></div>
       <div class="pv-row"><span class="res res-lose">負</span><span>${esc(l.name)}</span><span class="pv-rate">${fmtRate(l.rating_exact)} → ${fmtRate(l.rating_exact + loss)}</span><span class="h-delta down">${fmtDelta(roundHalfUp(loss))}</span></div>
       <p class="muted small">${weight() === 'tournament' ? `トーナメント試合（変動 ×${TOURNAMENT_WEIGHT}）` : '通常試合'}・予想変動値</p>
-      ${chosenBlock() ? `<p class="small"><span class="tag tag-b">${esc(chosenBlock().name)}</span> の勝敗としても記録します</p>` : ''}`;
+      ${chosenBlock() ? `<p class="small"><span class="tag tag-b">${esc(chosenBlock().name)}</span> の勝敗としても記録します</p>` : ''}
+      ${choice === 'k' && bracketMatch() ? `<p class="small"><span class="tag tag-k">決勝トーナメント ${esc(bracketMatch().label)}</span> の結果としても記録します（勝者が勝ち上がります）</p>` : ''}`;
   }
   function update() {
     const { a, b } = sides();
@@ -866,8 +1059,8 @@ function viewMatch(_, alive) {
     $('preview').hidden = !ready;
     if (ready) $('preview').innerHTML = previewHtml();
   }
-  ['a', 'b'].forEach(id => $(id).addEventListener('change', () => { winner = null; blockPick = null; update(); }));
-  document.querySelectorAll('input[name=weight]').forEach(r => r.addEventListener('change', update));
+  ['a', 'b'].forEach(id => $(id).addEventListener('change', () => { winner = null; pick = null; update(); }));
+  document.querySelectorAll('input[name=weight]').forEach(r => r.addEventListener('change', () => { weightTouched = true; update(); }));
   $('winnerPick').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { winner = b.dataset.side; update(); } });
   $('form').addEventListener('submit', e => { e.preventDefault(); $('confirmBody').innerHTML = previewHtml(); $('confirm').showModal(); });
   $('cancel').onclick = () => $('confirm').close();
@@ -877,17 +1070,23 @@ function viewMatch(_, alive) {
     $('ok').disabled = true;
     try {
       const args = { p_password: $('pw').value, p_winner: w.id, p_loser: l.id, p_tournament: weight() === 'tournament' };
-      if (blockId) args.p_block_id = blockId;  // 予選に記録しないときは送らない（更新前のデータベースとも互換）
+      // 記録しないときは引数を送らない（更新前のデータベースとも互換）
+      if (chosenBlock()) args.p_block_id = chosenBlock().id;
+      if (choice === 'k') args.p_bracket = true;
       const r = await rpc('submit_match', args);
       $('pw').value = '';
       $('confirm').close();
-      toast(`登録しました：${r.winner.name} ${fmtDelta(roundHalfUp(r.winner.delta))} / ${r.loser.name} ${fmtDelta(roundHalfUp(r.loser.delta))}${r.block ? `（${r.block}）` : ''}`);
+      const where = r.block ? `（${r.block}）` : r.bracket_round ? `（決勝トーナメント ${roundName(r.bracket_round, r.bracket_rounds)}）` : '';
+      toast(`登録しました：${r.winner.name} ${fmtDelta(roundHalfUp(r.winner.delta))} / ${r.loser.name} ${fmtDelta(roundHalfUp(r.loser.delta))}${where}`);
       circles = {};
-      const [list, bl] = await Promise.all([fetchRanking(), fetchBlocks()]);
+      const [list, bl, bk] = await Promise.all([fetchRanking(), fetchBlocks(), fetchBracket()]);
       blocks = bl || [];
+      bracket = bk;
       fill(list);
       winner = null;
-      blockPick = null;
+      pick = null;
+      weightTouched = false;
+      document.querySelector('input[name=weight][value=normal]').checked = true;
       update();
     } catch (err) {
       $('confirm').close();
@@ -895,8 +1094,8 @@ function viewMatch(_, alive) {
       $('msg').textContent = err.message;
     } finally { $('ok').disabled = false; }
   };
-  Promise.all([fetchRanking(), fetchBlocks()])
-    .then(([list, bl]) => { if (!alive()) return; blocks = bl || []; fill(list); })
+  Promise.all([fetchRanking(), fetchBlocks(), fetchBracket()])
+    .then(([list, bl, bk]) => { if (!alive()) return; blocks = bl || []; bracket = bk; fill(list); })
     .catch(failView);
 }
 
@@ -913,6 +1112,7 @@ async function viewSettings(_, alive) {
   <div class="tabs" role="tablist">
     <button class="tab active" data-tab="circles">サークル管理</button>
     <button class="tab" data-tab="blocks">予選ブロック</button>
+    <button class="tab" data-tab="bracket">決勝トーナメント</button>
     <button class="tab" data-tab="bonus">ボーナス付与</button>
     <button class="tab" data-tab="adjust">レート調整</button>
     <button class="tab" data-tab="simple">過去試合（±16）</button>
@@ -934,6 +1134,21 @@ async function viewSettings(_, alive) {
       <button class="btn primary" id="newBlock">＋ ブロック作成</button></div>
     <p class="muted small">ブロックに登録したサークル同士の勝敗登録は、自動でそのブロックの試合として記録されます。ブロックを削除してもレートは変わりません。</p>
     <ul id="adminBlocks" class="admin-list"></ul>
+  </section>
+
+  <section class="panel tab-panel form" id="tab-bracket" hidden>
+    <h2 class="section-title">スマサーリーグのページの表示順</h2>
+    <div class="seg" id="leagueFirst">
+      <label><input type="radio" name="leagueFirst" value="blocks"><span>予選を上に表示</span></label>
+      <label><input type="radio" name="leagueFirst" value="bracket"><span>決勝トーナメントを上に表示</span></label>
+    </div>
+    <h2 class="section-title bk-admin-title">決勝トーナメントの組み合わせ</h2>
+    <p class="muted small">参加サークルを手動で選びます。上から 2 枠ずつが 1 回戦の対戦カードです。相手が空き枠のサークルは不戦勝で次のラウンドに進みます。</p>
+    <div class="field"><label for="bkSize">枠の数</label>
+      <select id="bkSize"><option value="0">トーナメントなし</option><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option></select></div>
+    <div id="bkSlots" class="bk-slots"></div>
+    <p id="bkMsg" class="error" hidden></p>
+    <button type="button" class="btn primary block" id="bkSave">組み合わせを保存</button>
   </section>
 
   <form class="panel tab-panel form" id="tab-bonus" hidden>
@@ -965,7 +1180,7 @@ async function viewSettings(_, alive) {
       <div class="field"><label for="simL">敗者</label><select id="simL" required></select></div>
     </div>
     <div class="field"><label for="simReason">メモ（任意）</label><input id="simReason" placeholder="例：2025年 春季リーグ"></div>
-    <div class="field"><label for="simBlock">予選ブロックの試合として記録（任意）</label><select id="simBlock"></select></div>
+    <div class="field"><label for="simBlock">スマサーリーグの試合として記録（任意）</label><select id="simBlock"></select></div>
     <button class="btn primary block">反映する</button>
   </form>
 
@@ -1049,19 +1264,23 @@ async function viewSettings(_, alive) {
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
   try { const t = sessionStorage.getItem('settingsTab'); if (t && $('tab-' + t)) showTab(t); } catch (e) {}
 
-  let blocks = [];
+  let blocks = [], bracket = null;
   async function reload() {
-    const [list, bl] = await Promise.all([fetchRanking(), fetchBlocks()]);
+    const [list, bl, bk] = await Promise.all([fetchRanking(), fetchBlocks(), fetchBracket()]);
     if (!alive()) return;
     circles = list.slice().sort(byKana);
     blocks = bl || [];
+    bracket = bk;
     $('circleCount').textContent = `${circles.length} 件`;
     renderAdminCircles();
     renderAdminBlocks(bl === null);
+    renderAdminBracket();
     renderBonusList();
     const sv = $('simBlock').value;
-    $('simBlock').innerHTML = '<option value="">記録しない</option>' + blocks.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
-    $('simBlock').value = blocks.some(b => String(b.id) === sv) ? sv : '';
+    $('simBlock').innerHTML = '<option value="">記録しない</option>'
+      + (bracket && bracket.slots.length >= 2 ? '<option value="k">決勝トーナメント</option>' : '')
+      + blocks.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+    $('simBlock').value = [...$('simBlock').options].some(o => o.value === sv) ? sv : '';
     const opts = '<option value="">選択してください</option>' +
       circles.map(c => `<option value="${c.id}">${esc(c.university)} / ${esc(c.name)}（${fmtRate(c.rating_exact)}）</option>`).join('');
     ['adjCircle', 'simW', 'simL'].forEach(id => { const v = $(id).value; $(id).innerHTML = opts; $(id).value = v; });
@@ -1181,6 +1400,63 @@ async function viewSettings(_, alive) {
     catch (err) { $('bdMsg').hidden = false; $('bdMsg').textContent = err.message; }
   };
 
+  // ---- 決勝トーナメント・表示順
+  let bkDraft = [];  // 編集中の枠（サークル ID または null）
+  function renderAdminBracket() {
+    const unavailable = bracket === null;
+    $('bkSave').disabled = unavailable;
+    $('bkSize').disabled = unavailable;
+    document.querySelectorAll('input[name=leagueFirst]').forEach(r => { r.disabled = unavailable; r.checked = !unavailable && r.value === bracket.leagueFirst; });
+    if (unavailable) {
+      $('bkSlots').innerHTML = '<p class="muted">データベースが決勝トーナメントに未対応です。最新の supabase-setup.sql を Supabase の SQL Editor で実行してください。</p>';
+      return;
+    }
+    bkDraft = bracket.slots.slice();
+    $('bkSize').value = String(bkDraft.length);
+    drawSlots();
+  }
+  function drawSlots() {
+    const opts = sel => '<option value="">（空き）</option>' + circles.map(c =>
+      `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${esc(c.university)} / ${esc(c.name)}</option>`).join('');
+    const dup = new Set(bkDraft.filter((id, i) => id && bkDraft.indexOf(id) !== i));
+    let html = '';
+    for (let i = 0; i < bkDraft.length; i += 2) {
+      html += `<div class="bk-slot-pair"><span class="bk-slot-no">1回戦 第${i / 2 + 1}試合</span>
+        <select data-slot="${i}" class="${dup.has(bkDraft[i]) ? 'dup' : ''}">${opts(bkDraft[i])}</select>
+        <span class="vs">VS</span>
+        <select data-slot="${i + 1}" class="${dup.has(bkDraft[i + 1]) ? 'dup' : ''}">${opts(bkDraft[i + 1])}</select></div>`;
+    }
+    $('bkSlots').innerHTML = html || '<p class="muted">枠の数を選ぶと、組み合わせを入力できます。</p>';
+    $('bkMsg').hidden = !dup.size;
+    $('bkMsg').textContent = dup.size ? '同じサークルが複数の枠に入っています（赤枠）' : '';
+  }
+  $('bkSize').addEventListener('change', () => {
+    const n = Number($('bkSize').value);
+    bkDraft = Array.from({ length: n }, (_, i) => bkDraft[i] || null);
+    drawSlots();
+  });
+  $('bkSlots').addEventListener('change', e => {
+    const s = e.target.closest('[data-slot]');
+    if (!s) return;
+    bkDraft[Number(s.dataset.slot)] = s.value ? Number(s.value) : null;
+    drawSlots();
+  });
+  $('bkSave').onclick = async () => {
+    try {
+      let r = await adminRpc('admin_set_bracket', { p_slots: bkDraft, p_force: false });
+      if (r.needs_confirm) {
+        if (!await confirmDialog(`組み合わせを変更すると、登録済みの決勝トーナメントの結果（${r.results} 試合分）が消えます。\nレートは変わりません。よろしいですか？`, '変更する', true)) return;
+        r = await adminRpc('admin_set_bracket', { p_slots: bkDraft, p_force: true });
+      }
+      toast(r.changed ? '組み合わせを保存しました' : '変更はありません');
+      reload();
+    } catch (err) { $('bkMsg').hidden = false; $('bkMsg').textContent = err.message; }
+  };
+  $('leagueFirst').addEventListener('change', async e => {
+    try { await adminRpc('admin_set_option', { p_key: 'league_first', p_value: e.target.value }); toast('表示順を変更しました'); reload(); }
+    catch (err) { toast(err.message, true); }
+  });
+
   // ---- ボーナス
   const bonusChecked = new Set();
   function renderBonusList() {
@@ -1229,10 +1505,13 @@ async function viewSettings(_, alive) {
     if (!w || !l) return toast('勝者と敗者を選択してください', true);
     if (w.id === l.id) return toast('同じサークル同士は登録できません', true);
     const blk = blocks.find(b => String(b.id) === $('simBlock').value);
-    if (!await confirmDialog(`勝者：${w.name}（+16）\n敗者：${l.name}（−16）\nで反映します。${blk ? `\n「${blk.name}」の試合としても記録します。` : ''}`, '反映する')) return;
+    const toBracket = $('simBlock').value === 'k';
+    const where = blk ? `\n「${blk.name}」の試合としても記録します。` : toBracket ? '\n決勝トーナメントの試合としても記録します。' : '';
+    if (!await confirmDialog(`勝者：${w.name}（+16）\n敗者：${l.name}（−16）\nで反映します。${where}`, '反映する')) return;
     try {
       const args = { p_winner: w.id, p_loser: l.id, p_reason: $('simReason').value };
       if (blk) args.p_block_id = blk.id;
+      if (toBracket) args.p_bracket = true;
       await adminRpc('admin_simple', args);
       toast('反映しました'); $('simW').value = $('simL').value = ''; $('simReason').value = ''; reload();
     } catch (err) { toast(err.message, true); }
@@ -1266,7 +1545,7 @@ async function viewSettings(_, alive) {
         const items = ev.items.map(i => ({ ...i, delta: roundHalfUp(i.delta) }));
         if (ev.kind === 'match' || ev.kind === 'simple') {
           const w = items.find(i => i.result === 'win'), l = items.find(i => i.result === 'lose');
-          desc = `${esc(w.circle)} <b class="up">${fmtDelta(w.delta)}</b> vs ${esc(l.circle)} <b class="down">${fmtDelta(l.delta)}</b>${ev.weight > 1 ? ' <span class="tag tag-t">トーナメント</span>' : ''}${ev.block ? ` <span class="tag tag-b">${esc(ev.block)}</span>` : ''}`;
+          desc = `${esc(w.circle)} <b class="up">${fmtDelta(w.delta)}</b> vs ${esc(l.circle)} <b class="down">${fmtDelta(l.delta)}</b>${ev.weight > 1 ? ' <span class="tag tag-t">トーナメント</span>' : ''}${ev.block ? ` <span class="tag tag-b">${esc(ev.block)}</span>` : ''}${ev.bracket_round ? ` <span class="tag tag-k">決勝トーナメント${bracket && bracket.slots.length >= 2 ? ' ' + roundName(ev.bracket_round, bracketModel(bracket.slots, []).rounds) : ''}</span>` : ''}`;
         } else if (ev.kind === 'normalize') {
           desc = `${esc(ev.reason)}（${items.length} サークル）`;
         } else {
