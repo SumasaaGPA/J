@@ -193,6 +193,17 @@ a:hover { text-decoration: underline; }
 .league-sec { margin-top: 28px; scroll-margin-top: 16px; }
 .league-title { font-size: 19px; font-weight: 900; margin: 0 0 4px; padding-left: 10px; border-left: 4px solid var(--red); }
 
+.now-league { display: inline-flex; flex-direction: column; margin: 8px 0 6px; padding: 10px 16px; border-radius: var(--radius);
+  background: linear-gradient(90deg, #3300ee44, #e2321f22); border: 1px solid var(--line); }
+.now-league small { font-size: 11.5px; font-weight: 700; color: #c3cbff; letter-spacing: .08em; }
+.now-league strong { font-size: 19px; font-weight: 900; }
+.past-list { list-style: none; margin: 0; padding: 0; }
+.past-list a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6px; color: var(--text); border-bottom: 1px solid #ffffff0c; }
+.past-list li:last-child a { border-bottom: 0; }
+.past-list a:hover { background: #ffffff07; text-decoration: none; }
+.past-list a::after { content: "›"; color: var(--muted); font-size: 20px; margin-left: 4px; }
+.past-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+
 /* 決勝トーナメント表。各ラウンドを列にし、試合カードを上下均等に配置して左右の対応を保つ */
 .bk-scroll { overflow-x: auto; margin: 12px -4px 8px; padding: 0 4px 6px; }
 .bk { display: grid; grid-template-columns: repeat(var(--cols), minmax(190px, 1fr)); gap: 18px; min-width: min-content; }
@@ -226,6 +237,10 @@ a.bk-row:hover { background: #ffffff08; text-decoration: none; }
 .champ-logo { width: 48px; height: 48px; font-size: 20px; }
 
 .bk-admin-title { margin-top: 28px; }
+.inline-field { display: flex; gap: 8px; }
+.inline-field input { flex: 1; min-width: 0; }
+.lg-status { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--line); font-size: 14px; }
+.lg-status.ready { border-color: #4ade8077; }
 .bk-slots { display: grid; gap: 10px; margin-bottom: 14px; }
 .bk-slot-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-2); }
 .bk-slot-no { grid-column: 1 / -1; font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -472,6 +487,25 @@ function confirmDialog(message, okLabel = '実行する', danger = false) {
     dlg.showModal();
   });
 }
+// ページ内の入力ダイアログ（window.prompt も無効化されることがあるため使わない）。キャンセルなら null
+function promptDialog(title, value = '') {
+  return new Promise(resolve => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dialog';
+    dlg.innerHTML = `<form method="dialog" class="form"><h2></h2>
+      <div class="field"><input maxlength="60" required></div>
+      <div class="dialog-actions"><button type="button" class="btn" data-v="0">キャンセル</button><button class="btn primary">保存</button></div></form>`;
+    dlg.querySelector('h2').textContent = title;
+    const input = dlg.querySelector('input');
+    input.value = value;
+    let result = null;
+    dlg.querySelector('[data-v="0"]').onclick = () => dlg.close();
+    dlg.querySelector('form').addEventListener('submit', () => { result = input.value; });
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(result); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+  });
+}
 // 画像ファイルを中央で正方形に切り抜く（WebP 非対応ブラウザでは PNG になる）
 function squareImage(file, size) {
   return new Promise((resolve, reject) => {
@@ -570,7 +604,14 @@ async function fetchBracket() {
     throw e;
   }
   const opt = Object.fromEntries(settings.map(s => [s.key, s.value]));
-  return { slots: slots.map(s => s.circle_id), matches, leagueFirst: opt.league_first === 'bracket' ? 'bracket' : 'blocks' };
+  return { slots: slots.map(s => s.circle_id), matches, leagueFirst: opt.league_first === 'bracket' ? 'bracket' : 'blocks',
+    leagueName: (opt.league_name || '').trim() };
+}
+
+// 保存済みの大会の一覧（新しい順）。表が無いデータベースでは null
+async function fetchLeagues() {
+  try { return await rest('leagues?select=id,name,created_at&order=created_at.desc,id.desc'); }
+  catch (e) { if (/leagues/.test(e.message)) return null; throw e; }
 }
 
 function roundName(r, rounds) {
@@ -681,6 +722,7 @@ let seq = 0, refresher = null;
 const routes = [
   [/^\/?$/, 'ranking', viewRanking],
   [/^\/(league|blocks)$/, 'league', viewLeague],
+  [/^\/league\/(\d+)$/, 'league', viewPastLeague],
   [/^\/circles$/, 'circles', viewCircles],
   [/^\/circles\/(\d+)$/, 'circles', viewCircle],
   [/^\/match$/, 'match', viewMatch],
@@ -753,43 +795,88 @@ function viewRanking(_, alive) {
 }
 
 // ================================================================ スマサーリーグ（予選 + 決勝トーナメント）
-function viewLeague(_, alive) {
-  document.title = 'スマサーリーグ | スマサーGPA';
-  view.innerHTML = `<h1 class="page-title">スマサーリーグ</h1>
-    <p class="muted small">予選ブロックを勝ち残ったサークルが、シングルイリミネーションの決勝トーナメントで優勝を争います。</p>
-    <div class="jump" id="jump"></div>
-    <div id="league"><section class="panel"><p class="loading">読み込み中…</p></section></div>`;
+// 予選と決勝トーナメントの 2 セクション（開催中の大会・過去の大会の両方で使う）
+function leagueSectionsHtml(blocks, bracket, byId, order, past) {
+  const sections = {
+    blocks: `<section id="sec-blocks" class="league-sec">
+      <h2 class="league-title">予選</h2>
+      ${past ? '' : '<p class="muted small">進行中は、サークル名の横に勝ち数による暫定順位を表示します。総当たりが終わると順位が確定します。確定順位は勝ち数で決まり、同数のときは直接対決の結果で決めます（三つ巴などで決まらない場合は同列）。レートとは関係ありません。</p>'}
+      ${blocks === null ? '<section class="panel"><p class="muted">予選機能は準備中です。</p></section>'
+        : blocks.length ? blocks.map(b => blockTableHtml(b, byId)).join('')
+        : `<section class="panel"><p class="muted">${past ? '予選の記録はありません。' : '現在、予選ブロックはありません。'}</p></section>`}
+    </section>`,
+    bracket: `<section id="sec-bracket" class="league-sec">
+      <h2 class="league-title">決勝トーナメント</h2>
+      ${bracket === null ? '<section class="panel"><p class="muted">決勝トーナメント機能は準備中です。</p></section>' : bracketHtml(bracket, byId)}
+    </section>`,
+  };
+  return { html: order.map(k => sections[k]).join(''),
+    jump: order.map(k => `<button type="button" class="tab" data-jump="sec-${k}">${k === 'blocks' ? '予選' : '決勝トーナメント'}</button>`).join('') };
+}
+function bindJump() {
   $('jump').addEventListener('click', e => {
     const b = e.target.closest('[data-jump]');
     if (b) $(b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+}
+const fmtDay = s => fmtDate(s).slice(0, 10).replace(/-/g, '/');
+
+function viewLeague(_, alive) {
+  document.title = 'スマサーリーグ | スマサーGPA';
+  view.innerHTML = `<h1 class="page-title">スマサーリーグ</h1>
+    <div id="leagueName"></div>
+    <p class="muted small">予選ブロックを勝ち残ったサークルが、シングルイリミネーションの決勝トーナメントで優勝を争います。</p>
+    <div class="jump" id="jump"></div>
+    <div id="league"><section class="panel"><p class="loading">読み込み中…</p></section></div>
+    <section class="league-sec" id="sec-past"></section>`;
+  bindJump();
   async function load() {
     try {
-      const [blocks, bracket, list] = await Promise.all([fetchBlocks(), fetchBracket(), fetchRanking()]);
+      const [blocks, bracket, list, leagues] = await Promise.all([fetchBlocks(), fetchBracket(), fetchRanking(), fetchLeagues()]);
       if (!alive()) return;
       const byId = new Map(list.map(c => [c.id, c]));
-      const sections = {
-        blocks: `<section id="sec-blocks" class="league-sec">
-          <h2 class="league-title">予選</h2>
-          <p class="muted small">進行中は、サークル名の横に勝ち数による暫定順位を表示します。総当たりが終わると順位が確定します。確定順位は勝ち数で決まり、同数のときは直接対決の結果で決めます（三つ巴などで決まらない場合は同列）。レートとは関係ありません。</p>
-          ${blocks === null ? '<section class="panel"><p class="muted">予選機能は準備中です。</p></section>'
-            : blocks.length ? blocks.map(b => blockTableHtml(b, byId)).join('')
-            : '<section class="panel"><p class="muted">現在、予選ブロックはありません。</p></section>'}
-        </section>`,
-        bracket: `<section id="sec-bracket" class="league-sec">
-          <h2 class="league-title">決勝トーナメント</h2>
-          ${bracket === null ? '<section class="panel"><p class="muted">決勝トーナメント機能は準備中です。</p></section>' : bracketHtml(bracket, byId)}
-        </section>`,
-      };
       const order = bracket && bracket.leagueFirst === 'bracket' ? ['bracket', 'blocks'] : ['blocks', 'bracket'];
-      $('league').innerHTML = order.map(k => sections[k]).join('');
-      $('jump').innerHTML = order.map(k => `<button type="button" class="tab" data-jump="sec-${k}">${k === 'blocks' ? '予選' : '決勝トーナメント'}</button>`).join('');
+      const s = leagueSectionsHtml(blocks, bracket, byId, order, false);
+      $('leagueName').innerHTML = bracket && bracket.leagueName
+        ? `<div class="now-league"><small>開催中の大会</small><strong>${esc(bracket.leagueName)}</strong></div>` : '';
+      $('league').innerHTML = s.html;
+      $('jump').innerHTML = s.jump + (leagues && leagues.length ? '<button type="button" class="tab" data-jump="sec-past">過去に開催された大会</button>' : '');
+      $('sec-past').innerHTML = leagues === null ? '' : `<h2 class="league-title">過去に開催された大会</h2>
+        <section class="panel">${leagues.length
+          ? `<ul class="past-list">${leagues.map(l => `<li><a href="#/league/${l.id}"><span class="past-name">${esc(l.name)}</span><span class="muted small">${fmtDay(l.created_at)} 保存</span></a></li>`).join('')}</ul>`
+          : '<p class="muted">まだ保存された大会はありません。</p>'}</section>`;
     } catch (e) {
       if (alive() && $('league').querySelector('.loading')) $('league').innerHTML = `<section class="panel"><p class="error">${esc(e.message)}</p></section>`;
     }
   }
   refresher = load;
   load();
+}
+
+// 過去の大会の結果。サークル名は保存時点のもの、ロゴは今も登録されているサークルなら現在のものを使う
+async function viewPastLeague([id], alive) {
+  view.innerHTML = `<p class="crumb"><a href="#/league">← スマサーリーグ</a></p>
+    <div id="past"><section class="panel"><p class="loading">読み込み中…</p></section></div>`;
+  try {
+    const [rows, list] = await Promise.all([rest(`leagues?select=id,name,data,created_at&id=eq.${Number(id)}`), fetchRanking()]);
+    if (!alive()) return;
+    const lg = rows[0];
+    if (!lg) { $('past').innerHTML = '<section class="panel"><p class="error">大会が見つかりません</p></section>'; return; }
+    document.title = `${lg.name} | スマサーリーグ | スマサーGPA`;
+    const d = typeof lg.data === 'string' ? JSON.parse(lg.data) : lg.data;
+    const now = new Map(list.map(c => [c.id, c]));
+    const byId = new Map(Object.entries(d.circles || {}).map(([cid, c]) => {
+      const n = Number(cid);
+      return [n, { id: n, ...c, logo: now.has(n) ? now.get(n).logo : null }];
+    }));
+    const order = d.league_first === 'bracket' ? ['bracket', 'blocks'] : ['blocks', 'bracket'];
+    const blocks = (d.blocks || []).sort((a, b) => a.name.localeCompare(b.name, 'ja', { numeric: true }));
+    const s = leagueSectionsHtml(blocks, { slots: d.bracket.slots, matches: d.bracket.matches }, byId, order, true);
+    $('past').innerHTML = `<h1 class="page-title">${esc(lg.name)}</h1>
+      <p class="muted small">${fmtDay(lg.created_at)} に保存された大会結果です。サークル名は当時の表記です。</p>
+      <div class="jump" id="jump">${s.jump}</div>${s.html}`;
+    bindJump();
+  } catch (e) { if (alive()) failView(e); }
 }
 
 function bracketHtml(bracket, byId) {
@@ -824,7 +911,7 @@ function bracketHtml(bracket, byId) {
       : `<div class="alive"><span class="muted small">勝ち残り（${aliveIds.length}）</span>
         ${aliveIds.map(id => `<a class="alive-chip" href="#/circles/${id}">${logoHtml(byId.get(id) || { name: '?' }, 'chip-logo')}${esc(name(id))}</a>`).join('')}</div>`}
     <div class="bk-scroll"><div class="bk" style="--cols:${m.rounds}">${cols}</div></div>
-    <p class="muted small">負けたサークルは暗く表示されます。点線の枠は次に行われる試合です。</p>
+    <p class="muted small">負けたサークルは暗く表示されます。${m.champion ? '' : '点線の枠は次に行われる試合です。'}</p>
   </section>`;
 }
 
@@ -1112,7 +1199,7 @@ async function viewSettings(_, alive) {
   <div class="tabs" role="tablist">
     <button class="tab active" data-tab="circles">サークル管理</button>
     <button class="tab" data-tab="blocks">予選ブロック</button>
-    <button class="tab" data-tab="bracket">決勝トーナメント</button>
+    <button class="tab" data-tab="bracket">スマサーリーグ</button>
     <button class="tab" data-tab="bonus">ボーナス付与</button>
     <button class="tab" data-tab="adjust">レート調整</button>
     <button class="tab" data-tab="simple">過去試合（±16）</button>
@@ -1127,6 +1214,11 @@ async function viewSettings(_, alive) {
       <button class="btn primary" id="newCircle">＋ 新規登録</button></div>
     <input id="circleFilter" type="search" class="filter" placeholder="絞り込み">
     <ul id="adminCircles" class="admin-list"></ul>
+    <div id="trashBox" hidden>
+      <h2 class="section-title bk-admin-title">削除したサークル</h2>
+      <p class="muted small">削除から 3 日以内のサークルは、レート・試合履歴・ロゴ・予選や決勝トーナメントの記録ごと復活できます。3 日を過ぎると自動で完全に消えます。</p>
+      <ul id="trashList" class="admin-list"></ul>
+    </div>
   </section>
 
   <section class="panel tab-panel" id="tab-blocks" hidden>
@@ -1137,7 +1229,13 @@ async function viewSettings(_, alive) {
   </section>
 
   <section class="panel tab-panel form" id="tab-bracket" hidden>
-    <h2 class="section-title">スマサーリーグのページの表示順</h2>
+    <h2 class="section-title">開催中の大会名</h2>
+    <p class="muted small">スマサーリーグのページ上部に表示され、大会結果を保存するときの名前になります。</p>
+    <div class="inline-field">
+      <input id="lgName" maxlength="60" placeholder="例：第3回スマサーリーグ">
+      <button type="button" class="btn primary" id="lgNameSave">保存</button>
+    </div>
+    <h2 class="section-title bk-admin-title">スマサーリーグのページの表示順</h2>
     <div class="seg" id="leagueFirst">
       <label><input type="radio" name="leagueFirst" value="blocks"><span>予選を上に表示</span></label>
       <label><input type="radio" name="leagueFirst" value="bracket"><span>決勝トーナメントを上に表示</span></label>
@@ -1149,6 +1247,16 @@ async function viewSettings(_, alive) {
     <div id="bkSlots" class="bk-slots"></div>
     <p id="bkMsg" class="error" hidden></p>
     <button type="button" class="btn primary block" id="bkSave">組み合わせを保存</button>
+
+    <h2 class="section-title bk-admin-title">大会結果の保存</h2>
+    <p class="muted small">決勝トーナメントで優勝が決まると保存できます。予選と決勝トーナメントの結果を、上の大会名でまとめて保存し、スマサーリーグのページの「過去に開催された大会」から見られるようにします。</p>
+    <p id="lgStatus" class="lg-status"></p>
+    <button type="button" class="btn primary block" id="lgArchive">この大会の結果を保存</button>
+    <h2 class="section-title bk-admin-title">次の大会の準備</h2>
+    <p class="muted small">予選ブロックと決勝トーナメントを空にします。レート・試合履歴・保存済みの大会は消えません。結果を保存してから行ってください。</p>
+    <button type="button" class="btn danger block" id="lgReset">予選と決勝トーナメントをリセット</button>
+    <h2 class="section-title bk-admin-title">保存済みの大会</h2>
+    <ul id="lgList" class="admin-list"></ul>
   </section>
 
   <form class="panel tab-panel form" id="tab-bonus" hidden>
@@ -1264,17 +1372,20 @@ async function viewSettings(_, alive) {
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
   try { const t = sessionStorage.getItem('settingsTab'); if (t && $('tab-' + t)) showTab(t); } catch (e) {}
 
-  let blocks = [], bracket = null;
+  let blocks = [], bracket = null, leagues = null;
   async function reload() {
-    const [list, bl, bk] = await Promise.all([fetchRanking(), fetchBlocks(), fetchBracket()]);
+    const [list, bl, bk, lgs] = await Promise.all([fetchRanking(), fetchBlocks(), fetchBracket(), fetchLeagues()]);
     if (!alive()) return;
     circles = list.slice().sort(byKana);
     blocks = bl || [];
     bracket = bk;
+    leagues = lgs;
     $('circleCount').textContent = `${circles.length} 件`;
     renderAdminCircles();
     renderAdminBlocks(bl === null);
     renderAdminBracket();
+    renderLeagueAdmin();
+    loadTrash();
     renderBonusList();
     const sv = $('simBlock').value;
     $('simBlock').innerHTML = '<option value="">記録しない</option>'
@@ -1333,10 +1444,42 @@ async function viewSettings(_, alive) {
     } catch (err) { $('cdMsg').hidden = false; $('cdMsg').textContent = err.message; }
   });
   $('cdDelete').onclick = async () => {
-    if (!await confirmDialog(`「${editing.name}」を削除しますか？\nこのサークルのレート履歴も削除されます。元に戻せません。`, '削除する', true)) return;
+    const note = trashAvailable
+      ? '削除から 3 日以内なら、下の「削除したサークル」から元に戻せます。'
+      : 'このサークルのレート履歴も削除されます。元に戻せません。';
+    if (!await confirmDialog(`「${editing.name}」を削除しますか？\n${note}`, '削除する', true)) return;
     try { await adminRpc('admin_delete_circle', { p_id: editing.id }); $('circleDialog').close(); toast('削除しました'); reload(); }
     catch (err) { $('cdMsg').hidden = false; $('cdMsg').textContent = err.message; }
   };
+
+  // ---- 削除したサークル（3 日以内なら復活できる）
+  let trashAvailable = false, trash = [];
+  async function loadTrash() {
+    try { trash = await adminRpc('admin_deleted_circles'); trashAvailable = true; }
+    catch (e) { trash = []; trashAvailable = false; }  // 更新前のデータベースでは機能なし
+    if (!alive()) return;
+    $('trashBox').hidden = !trashAvailable;
+    const left = t => {
+      const h = Math.max(0, Math.floor((new Date(t) - Date.now()) / 36e5));
+      return h >= 24 ? `あと ${Math.floor(h / 24)} 日 ${h % 24} 時間` : `あと ${h} 時間`;
+    };
+    $('trashList').innerHTML = trash.length ? trash.map(t => `<li>
+        <span class="al-main"><small>${esc(t.university)}・${fmtDate(t.deleted_at)} 削除（${left(t.expires_at)}）</small>${esc(t.name)}</span>
+        <span class="al-rate">${rateHtml(t.rating)}</span>
+        <button class="btn small-btn" data-restore="${t.id}">復活</button></li>`).join('')
+      : '<li class="muted">3 日以内に削除したサークルはありません</li>';
+  }
+  $('trashList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-restore]');
+    if (!b) return;
+    const t = trash.find(x => x.id === Number(b.dataset.restore));
+    if (!t || !await confirmDialog(`「${t.name}」を復活させますか？\nレート・試合履歴（${t.history} 件）・ロゴも元に戻ります。`, '復活させる')) return;
+    try {
+      const r = await adminRpc('admin_restore_circle', { p_id: t.id });
+      toast(`「${r.name}」を復活させました${r.skipped_bracket ? '（決勝トーナメントの枠は埋まっていたため戻していません）' : ''}`);
+      reload();
+    } catch (err) { toast(err.message, true); }
+  });
 
   // ---- 予選ブロック
   function renderAdminBlocks(unavailable) {
@@ -1452,6 +1595,73 @@ async function viewSettings(_, alive) {
       reload();
     } catch (err) { $('bkMsg').hidden = false; $('bkMsg').textContent = err.message; }
   };
+  // ---- 大会名・大会結果の保存・リセット・保存済みの大会
+  function renderLeagueAdmin() {
+    const unavailable = leagues === null || bracket === null;
+    ['lgName', 'lgNameSave', 'lgArchive', 'lgReset'].forEach(id => $(id).disabled = unavailable);
+    if (unavailable) {
+      $('lgStatus').textContent = 'データベースが大会結果の保存に未対応です。最新の supabase-setup.sql を Supabase の SQL Editor で実行してください。';
+      $('lgList').innerHTML = '';
+      return;
+    }
+    if (document.activeElement !== $('lgName')) $('lgName').value = bracket.leagueName;
+    const m = bracket.slots.length >= 2 ? bracketModel(bracket.slots, bracket.matches) : null;
+    const champ = m && m.champion ? circles.find(c => c.id === m.champion) : null;
+    const ready = !!champ && !!bracket.leagueName;
+    $('lgArchive').disabled = !ready;
+    $('lgStatus').className = 'lg-status' + (ready ? ' ready' : '');
+    $('lgStatus').textContent = !m ? '決勝トーナメントがまだ組まれていません。'
+      : !champ ? '決勝トーナメントの優勝が決まると保存できます。'
+      : !bracket.leagueName ? `優勝：${champ.name}。保存するには先に大会名を設定してください。`
+      : `優勝：${champ.name}。「${bracket.leagueName}」として保存できます。`;
+    $('lgList').innerHTML = leagues.length ? leagues.map(l => `<li>
+        <span class="al-main"><small>${fmtDay(l.created_at)} 保存</small><a href="#/league/${l.id}">${esc(l.name)}</a></span>
+        <button class="btn small-btn" data-lg-rename="${l.id}">名前変更</button>
+        <button class="btn small-btn danger" data-lg-delete="${l.id}">削除</button></li>`).join('')
+      : '<li class="muted">まだ保存された大会はありません</li>';
+  }
+  $('lgNameSave').onclick = async () => {
+    try { await adminRpc('admin_set_option', { p_key: 'league_name', p_value: $('lgName').value }); toast('大会名を保存しました'); reload(); }
+    catch (err) { toast(err.message, true); }
+  };
+  $('lgArchive').onclick = async () => {
+    if (!await confirmDialog(`「${bracket.leagueName}」の予選と決勝トーナメントの結果を保存します。`, '保存する')) return;
+    try {
+      let r = await adminRpc('admin_archive_league', { p_force: false });
+      if (r.needs_confirm) {
+        if (!await confirmDialog(`「${bracket.leagueName}」という大会はすでに保存されています。\n今の結果で上書きしますか？`, '上書きする', true)) return;
+        r = await adminRpc('admin_archive_league', { p_force: true });
+      }
+      toast(`「${r.name}」の結果を保存しました`);
+      reload();
+    } catch (err) { toast(err.message, true); }
+  };
+  $('lgReset').onclick = async () => {
+    const saved = leagues && bracket && leagues.some(l => l.name === bracket.leagueName);
+    const msg = '予選ブロック（メンバー・勝敗）と決勝トーナメント（組み合わせ・結果）をすべて空にします。\nレート・試合履歴・保存済みの大会は残ります。元に戻せません。'
+      + (saved ? '' : '\n\n※ 今の大会はまだ保存されていません。');
+    if (!await confirmDialog(msg, 'リセットする', true)) return;
+    try { await adminRpc('admin_reset_league'); toast('予選と決勝トーナメントをリセットしました'); reload(); }
+    catch (err) { toast(err.message, true); }
+  };
+  $('lgList').addEventListener('click', async e => {
+    const rn = e.target.closest('[data-lg-rename]'), del = e.target.closest('[data-lg-delete]');
+    if (!rn && !del) return;
+    const lgId = Number(rn ? rn.dataset.lgRename : del.dataset.lgDelete);
+    const lg = leagues.find(l => l.id === lgId);
+    if (!lg) return;
+    if (rn) {
+      const name = await promptDialog('大会名を変更', lg.name);
+      if (name == null) return;
+      try { await adminRpc('admin_rename_league', { p_id: lg.id, p_name: name }); toast('大会名を変更しました'); reload(); }
+      catch (err) { toast(err.message, true); }
+    } else {
+      if (!await confirmDialog(`保存済みの大会「${lg.name}」を削除しますか？\n元に戻せません（レートや試合履歴は変わりません）。`, '削除する', true)) return;
+      try { await adminRpc('admin_delete_league', { p_id: lg.id }); toast('削除しました'); reload(); }
+      catch (err) { toast(err.message, true); }
+    }
+  });
+
   $('leagueFirst').addEventListener('change', async e => {
     try { await adminRpc('admin_set_option', { p_key: 'league_first', p_value: e.target.value }); toast('表示順を変更しました'); reload(); }
     catch (err) { toast(err.message, true); }
