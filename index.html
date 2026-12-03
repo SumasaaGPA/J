@@ -460,7 +460,10 @@ const matches = (c, term) => !term || [c.name, c.university, c.university_kana].
 
 function logoHtml(c, cls) {
   if (c.logo) return `<span class="logo ${cls}"><img src="${esc(c.logo)}" alt="" loading="lazy"></span>`;
-  return `<span class="logo noimg ${cls}" aria-hidden="true">${esc([...(c.name || '?')][0])}</span>`;
+  // ロゴの代わりの 1 文字。「【」や記号で始まる名前は、最初の文字・数字を使う
+  const name = c.name || '?';
+  const ch = (name.match(/[\p{L}\p{N}]/u) || [name])[0][0];
+  return `<span class="logo noimg ${cls}" aria-hidden="true">${esc(ch)}</span>`;
 }
 let toastTimer;
 function toast(msg, isError) {
