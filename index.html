@@ -364,7 +364,7 @@ label.btn { margin: 0 6px 6px 0; color: var(--text); }
   .rank-row.top1 > a { min-height: 0; padding: 16px 10px; }
   .rank-row.top1 .rank-rate { font-size: 26px; }
   .crown { width: 15px; height: 15px; }
-  .circle-grid { grid-template-columns: 1fr; }
+  .circle-grid { grid-template-columns: minmax(0, 1fr); }  /* 1fr だと長いサークル名に合わせて広がり、画面からはみ出す */
   .profile { flex-direction: column; text-align: center; gap: 12px; }
   .profile-logo { width: 96px; height: 96px; }
   .profile-name { font-size: 20px; }
@@ -731,13 +731,17 @@ const routes = [
 function route() {
   const path = location.hash.replace(/^#/, '') || '/';
   const hit = routes.find(([re]) => re.test(path));
-  const [re, nav, fn] = hit || routes[0];
+  const [re, nav, fn] = hit || [null, null, viewNotFound];  // 存在しないアドレスは「見つかりません」を表示
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
   refresher = null;
   const my = ++seq;
   window.scrollTo(0, 0);
   if (!configured) return viewSetup();
-  fn(path.match(re).slice(1), () => my === seq);
+  fn(re ? path.match(re).slice(1) : [], () => my === seq);
+}
+function viewNotFound() {
+  document.title = 'ページが見つかりません | スマサーGPA';
+  view.innerHTML = '<section class="panel center"><h1 class="page-title">ページが見つかりません</h1><p><a href="#/">ランキングへ戻る</a></p></section>';
 }
 window.addEventListener('hashchange', route);
 setInterval(() => { if (refresher && !document.hidden) refresher(); }, 10000);
