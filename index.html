@@ -844,8 +844,10 @@ function viewLeague(_, alive) {
       const byId = new Map(list.map(c => [c.id, c]));
       const order = bracket && bracket.leagueFirst === 'bracket' ? ['bracket', 'blocks'] : ['blocks', 'bracket'];
       const s = leagueSectionsHtml(blocks, bracket, byId, order, false);
+      // 大会名だけ決まっていて、予選ブロックも決勝トーナメントの参加サークルもまだない大会は「開催予定」
+      const planned = !(blocks && blocks.length) && !(bracket && (bracket.slots || []).some(Boolean));
       $('leagueName').innerHTML = bracket && bracket.leagueName
-        ? `<div class="now-league"><small>開催中の大会</small><strong>${esc(bracket.leagueName)}</strong></div>` : '';
+        ? `<div class="now-league"><small>${planned ? '開催予定の大会' : '開催中の大会'}</small><strong>${esc(bracket.leagueName)}</strong></div>` : '';
       $('league').innerHTML = s.html;
       $('jump').innerHTML = s.jump + (leagues && leagues.length ? '<button type="button" class="tab" data-jump="sec-past">過去に開催された大会</button>' : '');
       $('sec-past').innerHTML = leagues === null ? '' : `<h2 class="league-title">過去に開催された大会</h2>
@@ -1236,8 +1238,8 @@ async function viewSettings(_, alive) {
   </section>
 
   <section class="panel tab-panel form" id="tab-bracket" hidden>
-    <h2 class="section-title">開催中の大会名</h2>
-    <p class="muted small">スマサーリーグのページ上部に表示され、大会結果を保存するときの名前になります。</p>
+    <h2 class="section-title">大会名</h2>
+    <p class="muted small">スマサーリーグのページ上部に表示され、大会結果を保存するときの名前になります。予選ブロックも決勝トーナメントの参加サークルもまだ決まっていない間は「開催予定の大会」、どちらかが決まると「開催中の大会」と表示されます。</p>
     <div class="inline-field">
       <input id="lgName" maxlength="60" placeholder="例：第3回スマサーリーグ">
       <button type="button" class="btn primary" id="lgNameSave">保存</button>
