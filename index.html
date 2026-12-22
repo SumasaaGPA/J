@@ -155,7 +155,7 @@ a:hover { text-decoration: underline; }
 .tag-k { background: #4a3a0e; color: #ffe9a8; }
 .tag-done { background: #1d6b45; color: #d7ffe8; }
 
-/* 予選ブロックの星取表 */
+/* リーグフェーズの星取表 */
 .block .row-between { margin-bottom: 4px; }
 .block .section-title { margin: 0; }
 .table-scroll { overflow-x: auto; margin: 10px -4px 8px; padding: 0 4px; }
@@ -436,6 +436,10 @@ const $ = id => document.getElementById(id);
 const view = $('view');
 
 // ================================================================ ユーティリティ
+// データベースに保存済みの理由やエラー文に残る古い呼び方を、表示のときに「リーグフェーズ」へ読み替える
+function phaseName(s) {
+  return String(s ?? '').replace(/予選抜け/g, 'リーグフェーズ突破').replace(/予選(ブロック)?/g, 'リーグフェーズ');
+}
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -542,8 +546,8 @@ function headers(json) {
 async function handle(res) {
   let data = null;
   try { data = await res.json(); } catch (e) {}
-  if (!res.ok) throw new Error((data && (data.message || data.error)) || `通信エラー（${res.status}）`);
-  if (data && typeof data === 'object' && !Array.isArray(data) && data.error) throw new Error(data.error);
+  if (!res.ok) throw new Error(phaseName(data && (data.message || data.error)) || `通信エラー（${res.status}）`);
+  if (data && typeof data === 'object' && !Array.isArray(data) && data.error) throw new Error(phaseName(data.error));
   return data;
 }
 async function rest(path) {
@@ -570,8 +574,8 @@ async function fetchRanking() {
   return list;
 }
 
-// ================================================================ 予選ブロック
-// 予選ブロックの表がまだ無い（更新用 SQL を流す前の）データベースでは null を返し、他の機能はそのまま動かす
+// ================================================================ リーグフェーズ
+// リーグフェーズの表がまだ無い（更新用 SQL を流す前の）データベースでは null を返し、他の機能はそのまま動かす
 async function fetchBlocks() {
   let blocks, members, matches;
   try {
@@ -801,16 +805,16 @@ function viewRanking(_, alive) {
   load();
 }
 
-// ================================================================ スマサーリーグ（予選 + 決勝トーナメント）
-// 予選と決勝トーナメントの 2 セクション（開催中の大会・過去の大会の両方で使う）
+// ================================================================ スマサーリーグ（リーグフェーズ + 決勝トーナメント）
+// リーグフェーズと決勝トーナメントの 2 セクション（開催中の大会・過去の大会の両方で使う）
 function leagueSectionsHtml(blocks, bracket, byId, order, past) {
   const sections = {
     blocks: `<section id="sec-blocks" class="league-sec">
-      <h2 class="league-title">予選</h2>
+      <h2 class="league-title">リーグフェーズ</h2>
       ${past ? '' : '<p class="muted small">進行中は、サークル名の横に勝ち数による暫定順位を表示します。総当たりが終わると順位が確定します。確定順位は勝ち数で決まり、同数のときは直接対決の結果で決めます（三つ巴などで決まらない場合は同列）。レートとは関係ありません。</p>'}
-      ${blocks === null ? '<section class="panel"><p class="muted">予選機能は準備中です。</p></section>'
+      ${blocks === null ? '<section class="panel"><p class="muted">リーグフェーズ機能は準備中です。</p></section>'
         : blocks.length ? blocks.map(b => blockTableHtml(b, byId)).join('')
-        : `<section class="panel"><p class="muted">${past ? '予選の記録はありません。' : '現在、予選ブロックはありません。'}</p></section>`}
+        : `<section class="panel"><p class="muted">${past ? 'リーグフェーズの記録はありません。' : '現在、リーグフェーズのブロックはありません。'}</p></section>`}
     </section>`,
     bracket: `<section id="sec-bracket" class="league-sec">
       <h2 class="league-title">決勝トーナメント</h2>
@@ -818,7 +822,7 @@ function leagueSectionsHtml(blocks, bracket, byId, order, past) {
     </section>`,
   };
   return { html: order.map(k => sections[k]).join(''),
-    jump: order.map(k => `<button type="button" class="tab" data-jump="sec-${k}">${k === 'blocks' ? '予選' : '決勝トーナメント'}</button>`).join('') };
+    jump: order.map(k => `<button type="button" class="tab" data-jump="sec-${k}">${k === 'blocks' ? 'リーグフェーズ' : '決勝トーナメント'}</button>`).join('') };
 }
 function bindJump() {
   $('jump').addEventListener('click', e => {
@@ -832,7 +836,7 @@ function viewLeague(_, alive) {
   document.title = 'スマサーリーグ | スマサーGPA';
   view.innerHTML = `<h1 class="page-title">スマサーリーグ</h1>
     <div id="leagueName"></div>
-    <p class="muted small">予選ブロックを勝ち残ったサークルが、シングルイリミネーションの決勝トーナメントで優勝を争います。</p>
+    <p class="muted small">リーグフェーズを勝ち残ったサークルが、シングルイリミネーションの決勝トーナメントで優勝を争います。</p>
     <div class="jump" id="jump"></div>
     <div id="league"><section class="panel"><p class="loading">読み込み中…</p></section></div>
     <section class="league-sec" id="sec-past"></section>`;
@@ -844,7 +848,7 @@ function viewLeague(_, alive) {
       const byId = new Map(list.map(c => [c.id, c]));
       const order = bracket && bracket.leagueFirst === 'bracket' ? ['bracket', 'blocks'] : ['blocks', 'bracket'];
       const s = leagueSectionsHtml(blocks, bracket, byId, order, false);
-      // 大会名だけ決まっていて、予選ブロックも決勝トーナメントの参加サークルもまだない大会は「開催予定」
+      // 大会名だけ決まっていて、リーグフェーズも決勝トーナメントの参加サークルもまだない大会は「開催予定」
       const planned = !(blocks && blocks.length) && !(bracket && (bracket.slots || []).some(Boolean));
       $('leagueName').innerHTML = bracket && bracket.leagueName
         ? `<div class="now-league"><small>${planned ? '開催予定の大会' : '開催中の大会'}</small><strong>${esc(bracket.leagueName)}</strong></div>` : '';
@@ -1047,9 +1051,9 @@ async function viewCircle([id], alive) {
           tags.push(`<span class="tag ${label.startsWith('決勝トーナメント') ? 'tag-k' : 'tag-b'}">${esc(label)}</span>`);
         }
         main = `<span class="res res-${r.result}">${r.result === 'win' ? '勝' : '負'}</span>
-          <span class="h-main">vs ${opp} ${tags.join('')}${r.reason ? `<span class="h-reason">${esc(r.reason)}</span>` : ''}</span>`;
+          <span class="h-main">vs ${opp} ${tags.join('')}${r.reason ? `<span class="h-reason">${esc(phaseName(r.reason))}</span>` : ''}</span>`;
       } else {
-        main = `<span class="res res-${esc(r.kind)}">${(KIND[r.kind] || '').slice(0, 2)}</span><span class="h-main">${esc(r.reason || KIND[r.kind])}</span>`;
+        main = `<span class="res res-${esc(r.kind)}">${(KIND[r.kind] || '').slice(0, 2)}</span><span class="h-main">${esc(phaseName(r.reason) || KIND[r.kind])}</span>`;
       }
       return `<li>${main}<span class="h-delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${fmtDelta(d)}</span>
         <span class="h-after">${fmtRate(r.rating_after)}</span><span class="h-date">${fmtDate(r.created_at)}</span></li>`;
@@ -1087,8 +1091,8 @@ function viewMatch(_, alive) {
   </form>
   <dialog id="confirm" class="dialog"><h2>この内容で登録しますか？</h2><div id="confirmBody"></div>
     <div class="dialog-actions"><button class="btn" type="button" id="cancel">戻る</button><button class="btn primary" type="button" id="ok">登録する</button></div></dialog>`;
-  // 記録先の選択。値は 'k' = 決勝トーナメント、'b<ID>' = 予選ブロック、'n' = 記録しない。
-  // pick が null の間は自動（決勝トーナメントの未消化の対戦 → 未登録の予選ブロック の順に優先）
+  // 記録先の選択。値は 'k' = 決勝トーナメント、'b<ID>' = リーグフェーズ、'n' = 記録しない。
+  // pick が null の間は自動（決勝トーナメントの未消化の対戦 → 未登録のリーグフェーズ の順に優先）
   let circles = {}, winner = null, blocks = [], bracket = null, pick = null, choice = 'n', weightTouched = false;
   const sides = () => ({ a: circles[$('a').value], b: circles[$('b').value] });
   const weight = () => document.querySelector('input[name=weight]:checked').value;
@@ -1207,7 +1211,7 @@ async function viewSettings(_, alive) {
   view.innerHTML = `<h1 class="page-title">設定</h1>
   <div class="tabs" role="tablist">
     <button class="tab active" data-tab="circles">サークル管理</button>
-    <button class="tab" data-tab="blocks">予選ブロック</button>
+    <button class="tab" data-tab="blocks">リーグフェーズ</button>
     <button class="tab" data-tab="bracket">スマサーリーグ</button>
     <button class="tab" data-tab="bonus">ボーナス付与</button>
     <button class="tab" data-tab="adjust">レート調整</button>
@@ -1225,13 +1229,13 @@ async function viewSettings(_, alive) {
     <ul id="adminCircles" class="admin-list"></ul>
     <div id="trashBox" hidden>
       <h2 class="section-title bk-admin-title">削除したサークル</h2>
-      <p class="muted small">削除から 3 日以内のサークルは、レート・試合履歴・ロゴ・予選や決勝トーナメントの記録ごと復活できます。3 日を過ぎると自動で完全に消えます。</p>
+      <p class="muted small">削除から 3 日以内のサークルは、レート・試合履歴・ロゴ・リーグフェーズや決勝トーナメントの記録ごと復活できます。3 日を過ぎると自動で完全に消えます。</p>
       <ul id="trashList" class="admin-list"></ul>
     </div>
   </section>
 
   <section class="panel tab-panel" id="tab-blocks" hidden>
-    <div class="row-between"><h2 class="section-title">予選ブロック</h2>
+    <div class="row-between"><h2 class="section-title">リーグフェーズ</h2>
       <button class="btn primary" id="newBlock">＋ ブロック作成</button></div>
     <p class="muted small">ブロックに登録したサークル同士の勝敗登録は、自動でそのブロックの試合として記録されます。ブロックを削除してもレートは変わりません。</p>
     <ul id="adminBlocks" class="admin-list"></ul>
@@ -1239,14 +1243,14 @@ async function viewSettings(_, alive) {
 
   <section class="panel tab-panel form" id="tab-bracket" hidden>
     <h2 class="section-title">大会名</h2>
-    <p class="muted small">スマサーリーグのページ上部に表示され、大会結果を保存するときの名前になります。予選ブロックも決勝トーナメントの参加サークルもまだ決まっていない間は「開催予定の大会」、どちらかが決まると「開催中の大会」と表示されます。</p>
+    <p class="muted small">スマサーリーグのページ上部に表示され、大会結果を保存するときの名前になります。リーグフェーズも決勝トーナメントの参加サークルもまだ決まっていない間は「開催予定の大会」、どちらかが決まると「開催中の大会」と表示されます。</p>
     <div class="inline-field">
       <input id="lgName" maxlength="60" placeholder="例：第3回スマサーリーグ">
       <button type="button" class="btn primary" id="lgNameSave">保存</button>
     </div>
     <h2 class="section-title bk-admin-title">スマサーリーグのページの表示順</h2>
     <div class="seg" id="leagueFirst">
-      <label><input type="radio" name="leagueFirst" value="blocks"><span>予選を上に表示</span></label>
+      <label><input type="radio" name="leagueFirst" value="blocks"><span>リーグフェーズを上に表示</span></label>
       <label><input type="radio" name="leagueFirst" value="bracket"><span>決勝トーナメントを上に表示</span></label>
     </div>
     <h2 class="section-title bk-admin-title">決勝トーナメントの組み合わせ</h2>
@@ -1258,12 +1262,12 @@ async function viewSettings(_, alive) {
     <button type="button" class="btn primary block" id="bkSave">組み合わせを保存</button>
 
     <h2 class="section-title bk-admin-title">大会結果の保存</h2>
-    <p class="muted small">決勝トーナメントで優勝が決まると保存できます。予選と決勝トーナメントの結果を、上の大会名でまとめて保存し、スマサーリーグのページの「過去に開催された大会」から見られるようにします。</p>
+    <p class="muted small">決勝トーナメントで優勝が決まると保存できます。リーグフェーズと決勝トーナメントの結果を、上の大会名でまとめて保存し、スマサーリーグのページの「過去に開催された大会」から見られるようにします。</p>
     <p id="lgStatus" class="lg-status"></p>
     <button type="button" class="btn primary block" id="lgArchive">この大会の結果を保存</button>
     <h2 class="section-title bk-admin-title">次の大会の準備</h2>
-    <p class="muted small">予選ブロックと決勝トーナメントを空にします。レート・試合履歴・保存済みの大会は消えません。結果を保存してから行ってください。</p>
-    <button type="button" class="btn danger block" id="lgReset">予選と決勝トーナメントをリセット</button>
+    <p class="muted small">リーグフェーズと決勝トーナメントを空にします。レート・試合履歴・保存済みの大会は消えません。結果を保存してから行ってください。</p>
+    <button type="button" class="btn danger block" id="lgReset">リーグフェーズと決勝トーナメントをリセット</button>
     <h2 class="section-title bk-admin-title">保存済みの大会</h2>
     <ul id="lgList" class="admin-list"></ul>
   </section>
@@ -1271,9 +1275,9 @@ async function viewSettings(_, alive) {
   <form class="panel tab-panel form" id="tab-bonus" hidden>
     <h2 class="section-title">順位ボーナス付与</h2>
     <div class="field"><span class="label">ボーナスの種類</span><div class="seg">
-      <label><input type="radio" name="btype" value="qualify" checked><span>予選抜け +40</span></label>
+      <label><input type="radio" name="btype" value="qualify" checked><span>リーグフェーズ突破 +40</span></label>
       <label><input type="radio" name="btype" value="champion"><span>優勝 +30</span></label></div></div>
-    <div class="field"><label for="bonusReason">理由（大会名など）</label><input id="bonusReason" required placeholder="例：第3回スマサーリーグ 予選"></div>
+    <div class="field"><label for="bonusReason">理由（大会名など）</label><input id="bonusReason" required placeholder="例：第3回スマサーリーグ リーグフェーズ"></div>
     <div class="field"><span class="label">対象サークル（複数選択可） <span class="muted small" id="bonusCount"></span></span>
       <input id="bonusFilter" type="search" class="filter" placeholder="絞り込み"><div id="bonusList" class="check-list"></div></div>
     <button class="btn primary block">ボーナスを付与する</button>
@@ -1336,8 +1340,8 @@ async function viewSettings(_, alive) {
 
   <dialog id="blockDialog" class="dialog">
     <form id="blockForm" class="form">
-      <h2 id="bdTitle">予選ブロック作成</h2>
-      <div class="field"><label for="bdName">ブロック名</label><input id="bdName" required maxlength="50" placeholder="例：予選ブロックA"></div>
+      <h2 id="bdTitle">リーグフェーズのブロック作成</h2>
+      <div class="field"><label for="bdName">ブロック名</label><input id="bdName" required maxlength="50" placeholder="例：リーグフェーズA"></div>
       <div class="field"><span class="label">メンバー <span class="muted small" id="bdCount"></span></span>
         <input id="bdFilter" type="search" class="filter" placeholder="絞り込み"><div id="bdList" class="check-list"></div></div>
       <p id="bdMsg" class="error" hidden></p>
@@ -1490,11 +1494,11 @@ async function viewSettings(_, alive) {
     } catch (err) { toast(err.message, true); }
   });
 
-  // ---- 予選ブロック
+  // ---- リーグフェーズ
   function renderAdminBlocks(unavailable) {
     $('newBlock').disabled = unavailable;
     if (unavailable) {
-      $('adminBlocks').innerHTML = '<li class="muted">データベースが予選機能に未対応です。最新の supabase-setup.sql を Supabase の SQL Editor で実行してください。</li>';
+      $('adminBlocks').innerHTML = '<li class="muted">データベースがリーグフェーズ機能に未対応です。最新の supabase-setup.sql を Supabase の SQL Editor で実行してください。</li>';
       return;
     }
     const byId = new Map(circles.map(c => [c.id, c]));
@@ -1504,7 +1508,7 @@ async function viewSettings(_, alive) {
       return `<li><span class="al-main"><small>${b.members.length} サークル・${st.complete ? '全試合終了' : `${st.played} / ${st.total} 試合`}</small>
         <b>${esc(b.name)}</b><br><span class="muted small">${names || 'メンバー未登録'}</span></span>
         <button class="btn small-btn" data-block="${b.id}">編集</button></li>`;
-    }).join('') || '<li class="muted">予選ブロックはまだありません</li>';
+    }).join('') || '<li class="muted">リーグフェーズのブロックはまだありません</li>';
   }
   $('adminBlocks').addEventListener('click', e => { const b = e.target.closest('[data-block]'); if (b) openBlock(blocks.find(x => x.id === Number(b.dataset.block))); });
   $('newBlock').onclick = () => openBlock(null);
@@ -1521,7 +1525,7 @@ async function viewSettings(_, alive) {
     editingBlock = b;
     blockChecked.clear();
     (b ? b.members : []).forEach(id => blockChecked.add(id));
-    $('bdTitle').textContent = b ? '予選ブロック編集' : '予選ブロック作成';
+    $('bdTitle').textContent = b ? 'リーグフェーズのブロック編集' : 'リーグフェーズのブロック作成';
     $('bdName').value = b ? b.name : '';
     $('bdFilter').value = '';
     $('bdDelete').hidden = !b;
@@ -1634,7 +1638,7 @@ async function viewSettings(_, alive) {
     catch (err) { toast(err.message, true); }
   };
   $('lgArchive').onclick = async () => {
-    if (!await confirmDialog(`「${bracket.leagueName}」の予選と決勝トーナメントの結果を保存します。`, '保存する')) return;
+    if (!await confirmDialog(`「${bracket.leagueName}」のリーグフェーズと決勝トーナメントの結果を保存します。`, '保存する')) return;
     try {
       let r = await adminRpc('admin_archive_league', { p_force: false });
       if (r.needs_confirm) {
@@ -1647,10 +1651,10 @@ async function viewSettings(_, alive) {
   };
   $('lgReset').onclick = async () => {
     const saved = leagues && bracket && leagues.some(l => l.name === bracket.leagueName);
-    const msg = '予選ブロック（メンバー・勝敗）と決勝トーナメント（組み合わせ・結果）をすべて空にします。\nレート・試合履歴・保存済みの大会は残ります。元に戻せません。'
+    const msg = 'リーグフェーズ（メンバー・勝敗）と決勝トーナメント（組み合わせ・結果）をすべて空にします。\nレート・試合履歴・保存済みの大会は残ります。元に戻せません。'
       + (saved ? '' : '\n\n※ 今の大会はまだ保存されていません。');
     if (!await confirmDialog(msg, 'リセットする', true)) return;
-    try { await adminRpc('admin_reset_league'); toast('予選と決勝トーナメントをリセットしました'); reload(); }
+    try { await adminRpc('admin_reset_league'); toast('リーグフェーズと決勝トーナメントをリセットしました'); reload(); }
     catch (err) { toast(err.message, true); }
   };
   $('lgList').addEventListener('click', async e => {
@@ -1694,7 +1698,7 @@ async function viewSettings(_, alive) {
     e.preventDefault();
     if (!bonusChecked.size) return toast('対象サークルを選択してください', true);
     const type = document.querySelector('input[name=btype]:checked').value;
-    const label = type === 'qualify' ? '予選抜けボーナス +40' : '優勝ボーナス +30';
+    const label = type === 'qualify' ? 'リーグフェーズ突破ボーナス +40' : '優勝ボーナス +30';
     const names = circles.filter(c => bonusChecked.has(c.id)).map(c => c.name).join('、');
     if (!await confirmDialog(`${label} を付与します。\n対象：${names}\n理由：${$('bonusReason').value}`, '付与する')) return;
     try {
@@ -1766,9 +1770,9 @@ async function viewSettings(_, alive) {
           const w = items.find(i => i.result === 'win'), l = items.find(i => i.result === 'lose');
           desc = `${esc(w.circle)} <b class="up">${fmtDelta(w.delta)}</b> vs ${esc(l.circle)} <b class="down">${fmtDelta(l.delta)}</b>${ev.weight > 1 ? ' <span class="tag tag-t">トーナメント</span>' : ''}${ev.block ? ` <span class="tag tag-b">${esc(ev.block)}</span>` : ''}${ev.bracket_round ? ` <span class="tag tag-k">決勝トーナメント${bracket && bracket.slots.length >= 2 ? ' ' + roundName(ev.bracket_round, bracketModel(bracket.slots, []).rounds) : ''}</span>` : ''}`;
         } else if (ev.kind === 'normalize') {
-          desc = `${esc(ev.reason)}（${items.length} サークル）`;
+          desc = `${esc(phaseName(ev.reason))}（${items.length} サークル）`;
         } else {
-          desc = `${esc(ev.reason)}：${items.map(i => `${esc(i.circle)} <b class="${i.delta > 0 ? 'up' : 'down'}">${fmtDelta(i.delta)}</b>`).join('、')}`;
+          desc = `${esc(phaseName(ev.reason))}：${items.map(i => `${esc(i.circle)} <b class="${i.delta > 0 ? 'up' : 'down'}">${fmtDelta(i.delta)}</b>`).join('、')}`;
         }
         return `<li><span class="tag">${KIND[ev.kind] || ''}</span><span class="al-main"><small>${esc(ev.created_at)}</small>${desc}</span>
           <button class="btn small-btn danger" data-undo="${esc(ev.id)}" data-kind="${esc(ev.kind)}">取り消し</button></li>`;
@@ -1780,7 +1784,7 @@ async function viewSettings(_, alive) {
     if (!b) return;
     const msg = b.dataset.kind === 'normalize'
       ? 'このレート均一化を取り消しますか？\n全サークルのレートが均一化前の値（小数を含む）に戻ります。\n均一化の後に登録した試合などの変動分はそのまま残ります。'
-      : 'この登録を取り消しますか？\n変動分が現在のレートから差し戻されます。予選ブロックの試合なら、ブロック内の勝敗記録も消えます。';
+      : 'この登録を取り消しますか？\n変動分が現在のレートから差し戻されます。リーグフェーズの試合なら、ブロック内の勝敗記録も消えます。';
     if (!await confirmDialog(msg, '取り消す', true)) return;
     try { await adminRpc('admin_undo', { p_event: b.dataset.undo }); toast('取り消しました'); loadEvents(); reload(); }
     catch (err) { toast(err.message, true); }
