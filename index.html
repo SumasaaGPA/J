@@ -411,6 +411,9 @@ label.btn { margin: 0 6px 6px 0; color: var(--text); }
 .cg-side legend { font-weight: 700; padding: 0 6px; }
 .cg-side select, .cg-side input, .cg-side textarea { min-width: 0; }
 .cg-logo { display: flex; flex-wrap: wrap; gap: 8px; }
+.cg-when { display: flex; gap: 8px; flex-wrap: wrap; }
+.cg-when label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; }
+.cg-when select { width: 76px; }
 .cg-msg { margin: 0 0 14px; padding-left: 1.3em; color: var(--gold); font-size: 14px; }
 .cg-msg:empty { display: none; }
 .cg-preview { display: block; width: 100%; height: auto; margin-bottom: 14px; }
@@ -1313,14 +1316,14 @@ const cardAssets = {};
 function cardAsset(name) {
   return cardAssets[name] || (cardAssets[name] = loadCardImage(`card/${name}.webp`).catch(e => { delete cardAssets[name]; throw new Error('テンプレート画像を読み込めませんでした'); }));
 }
-// 高画質ロゴの一覧（ID → 作成時のロゴの版）。サイトのロゴが差し替わったら版が変わるので、古い高画質版は使わない
+// 高画質ロゴの一覧（ID → 使ってよいロゴの版の上限）。サイトのロゴがその後で差し替わったら版が上限を超えるので、古い高画質版は使わない
 let cardLogoList = null;
 async function cardLogoSrc(c) {
   if (!c || !c.logo) return null;
   if (!cardLogoList) {
     try { const r = await fetch('card/logos.json'); cardLogoList = r.ok ? await r.json() : {}; } catch (e) { return { src: c.logo, hi: false }; }
   }
-  return cardLogoList[c.id] === c.logo_ver ? { src: `card/logos/${c.id}.webp`, hi: true } : { src: c.logo, hi: false };
+  return cardLogoList[c.id] >= c.logo_ver ? { src: `card/logos/${c.id}.webp`, hi: true } : { src: c.logo, hi: false };
 }
 
 // ロゴの下ごしらえ: 透過ロゴは余白を落とし、四角い画像は「円の外側が無地なら丸く、そうでなければ四角のまま」にする
@@ -1451,7 +1454,9 @@ function cardPanelHtml() {
     <div class="field"><span class="label">カードに載せるサークル名</span><div class="seg">
       <label><input type="radio" name="cgNameType" value="entry" checked><span>大会の参加名</span></label>
       <label><input type="radio" name="cgNameType" value="site"><span>サイトの登録名</span></label></div></div>
-    <div class="field"><label for="cgWhen">VS の上に入れる日時（任意）</label><input id="cgWhen" type="datetime-local"></div>
+    <div class="field"><span class="label">VS の上に入れる日時（任意）</span><div class="cg-when" id="cgWhen">${[['月', 1, 12, 1], ['日', 1, 31, 1], ['時', 0, 23, 1], ['分', 0, 55, 5]].map(([u, a, b, st]) =>
+      `<label><select aria-label="${u}"><option value="">--</option>${Array.from({ length: (b - a) / st + 1 }, (_, i) => a + i * st).map(n => { const v = '時分'.includes(u) ? String(n).padStart(2, '0') : n; return `<option>${v}</option>`; }).join('')}</select>${u}</label>`).join('')}</div>
+      <p class="muted small" id="cgWhenNote"></p></div>
     <ul id="cgMsg" class="cg-msg" role="status"></ul>
     <img id="cgPreview" class="cg-preview" alt="対戦カードのプレビュー" hidden>
     <a class="btn primary block" id="cgSave" hidden>画像を保存（PNG）</a>
@@ -1493,8 +1498,13 @@ function setupCard(alive) {
     });
     schedule();
   }
-  // 「2026-12-28T21:00」→「12/28 21:00」
-  const fmtWhen = v => { const m = v.match(/^\d+-(\d+)-(\d+)T(\d+:\d+)/); return m ? `${Number(m[1])}/${Number(m[2])} ${m[3]}` : ''; };
+  // 月・日・時がそろったら「12/28 21:00」の形にする（分を選ばなければ 00）
+  const readWhen = () => {
+    const [mo, d, h, mi] = [...$('cgWhen').querySelectorAll('select')].map(s => s.value);
+    const ok = mo && d && h;
+    $('cgWhenNote').textContent = !ok && (mo || d || h || mi) ? '月・日・時を選ぶと画像に入ります。' : '';
+    return ok ? `${mo}/${d} ${h}:${mi || '00'}` : '';
+  };
   // PNG への変換に 1 秒ほどかかるので、その間は古い画像を保存できないようにする
   const busy = on => { const b = $('cgSave'); b.style.pointerEvents = on ? 'none' : ''; b.style.opacity = on ? '.5' : ''; b.textContent = on ? '画像を作成中…' : '画像を保存（PNG）'; };
   function schedule() { busy(true); clearTimeout(timer); timer = setTimeout(render, 200); }
@@ -1512,7 +1522,7 @@ function setupCard(alive) {
           subs: lines($(`cgSubs${i}`).value), shape: $(`cgShape${i}`).value, logo: custom[i] || (auto && auto.src),
           note: custom[i] ? '差し替えた画像を使っています（このカードだけに使い、サイトには保存しません）。' : !auto ? 'ロゴがありません。' : auto.hi ? '' : '登録ロゴが小さいため、粗く見えることがあります。大きい画像があれば差し替えてください。' };
       }));
-      const { canvas, layout } = await drawCard(teams, fmtWhen($('cgWhen').value));
+      const { canvas, layout } = await drawCard(teams, readWhen());
       const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
       if (my !== no || !alive()) return;
       teams.forEach((t, i) => { $(`cgLogoNote${i}`).textContent = t.note; });
@@ -1532,7 +1542,7 @@ function setupCard(alive) {
   }
 
   $('cgText').addEventListener('input', read);
-  $('cgWhen').addEventListener('input', schedule);
+  $('cgWhen').addEventListener('change', schedule);
   document.querySelectorAll('[name=cgNameType]').forEach(r => r.addEventListener('change', () => {
     [0, 1].forEach(i => { const c = byId($(`cgCircle${i}`).value); if (c) $(`cgName${i}`).value = nameOf(c); });
     schedule();
