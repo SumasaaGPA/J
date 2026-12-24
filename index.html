@@ -404,6 +404,19 @@ label.btn { margin: 0 6px 6px 0; color: var(--text); }
   .toast { bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); }
   .site-footer { padding: 20px 0; font-size: 12px; }
 }
+/* カード画像作成 */
+.cg-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+.cg-side { border: 1px solid var(--line); border-top: 4px solid var(--accent-strong); border-radius: 6px; padding: 8px 14px 12px; margin: 0; min-width: 0; }
+.cg-side.cg-red { border-top-color: var(--red); }
+.cg-side legend { font-weight: 700; padding: 0 6px; }
+.cg-side select, .cg-side input, .cg-side textarea { min-width: 0; }
+.cg-logo { display: flex; flex-wrap: wrap; gap: 8px; }
+.cg-msg { margin: 0 0 14px; padding-left: 1.3em; color: var(--gold); font-size: 14px; }
+.cg-msg:empty { display: none; }
+.cg-preview { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+#tab-card textarea { height: auto; padding: 10px 12px; line-height: 1.6; resize: vertical; }
+@media (max-width: 640px) { .cg-sides { grid-template-columns: 1fr; } }
+/* カード画像作成ここまで */
 </style>
 </head>
 <body>
@@ -1213,6 +1226,348 @@ function viewMatch(_, alive) {
     .catch(failView);
 }
 
+// ================================================================ カード画像作成（管理者向け）
+// 大会の参加表（スプレッドシート）のサークル名 ↔ このサイトのサークル ID。照合と、カードに載せる名前に使う
+const CARD_ENTRY_NAMES = {
+  1: '岐阜大学e-sports同好会', 2: 'じゅくスマ', 3: 'Digital Vertex', 5: '東海湘南スマサー', 6: '近畿大学eスポーツサークルスマブラ部門',
+  7: 'KAITeSport', 8: '龍谷大学スマブラサークル', 10: '立命館スマブラサークル(RSC)', 11: '千葉工大スマサー', 14: '京大スマブラ会KUSC',
+  15: 'OMUG', 16: '静岡大学スマブラサークル', 17: '東京大学esportsサークル', 19: '立教Esports同好会', 22: '早稲田スマブラ研究会',
+  24: 'KU-スマ', 25: '和歌山大学スマブラサークル', 26: '阪大スマブラサークル', 27: '東京電機大学e-sports部スマブラ部門', 28: '理科大野田スマサー',
+  29: 'KITスマサー', 33: '東京理科大学神楽坂スマブラサークル', 34: 'KFGC/神奈川大学', 36: 'M.smash!', 39: '一橋大スマブラサークルばしスマ！',
+  41: '明学スマッシュ', 45: 'スマん研', 51: '山口大学スマブラサークル', 62: '名工大スマブラサークル', 63: '県大スマサー',
+};
+const CARD = { W: 1920, H: 1080, NAVY: '#0e0c2c', PLATE: 446, LABEL: 84, SLOPE: 250 / 1080, LOGO: [[489, 541], [1431, 539]] };
+// 補欠が 2 人以上のチームがあれば、両チームとも大きい補欠欄（front3）を使う
+const CARD_LAYOUT = { 1: { rh: 76, gap: 8, sub: 76 }, 3: { rh: 70, gap: 7, sub: 142 } };
+
+// 応募テンプレートの文章を読み取る。拒否ステージは無視する
+function parseCardText(text) {
+  const teams = [], ignored = [];
+  let cur = null, last = null;
+  const none = s => /^(なし|無し|無|ナシ|未定|[-ー−―×]+)$/.test(s);
+  const team = () => cur || (teams.push(cur = { univ: '', circle: '', players: ['', '', ''], subs: [] }), cur);
+  const addSubs = v => v.split(/[、，,／/]/).map(s => s.trim()).filter(s => s && !none(s)).forEach(s => team().subs.push(s));
+  const set = (key, v) => {
+    if (key === 'univ') team().univ = v;
+    else if (key === 'circle') team().circle = v;
+    else if (key === 'subs') addSubs(v);
+    else if (typeof key === 'number') team().players[key] = none(v) ? '' : v;
+  };
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/^[>*・\-\s]*([^:：]{1,14}?)[*\s]*[:：][*\s]*(.*)$/);
+    const name = m ? m[1].normalize('NFKC').replace(/[\s【】[\]]/g, '') : '';
+    let key = null, p;
+    if (/^(大学名?|所属大学)$/.test(name)) key = 'univ';
+    else if (/^サークル名?$/.test(name)) key = 'circle';
+    else if ((p = name.match(/^([1-3一二三])(番手|人目|番)$/))) key = '123'.includes(p[1]) ? Number(p[1]) - 1 : '一二三'.indexOf(p[1]);
+    else if (/^(補欠|控え|リザーブ)(選手)?[0-9]*(人目)?$/.test(name)) key = 'subs';
+    else if (/ステージ/.test(name)) key = 'skip';
+    if (key !== null) {
+      if (key === 'univ' && (!cur || cur.univ || cur.players.some(Boolean))) { cur = null; team(); }
+      const v = m[2].trim();
+      if (v) set(key, v);
+      // 値が次の行に書かれている場合と、補欠が複数行に並ぶ場合に備える
+      last = key === 'subs' || key === 'skip' || !v ? key : null;
+    } else if (last !== null) {
+      if (last !== 'skip') set(last, line);
+      if (last !== 'subs' && last !== 'skip') last = null;
+    } else ignored.push(line);
+  }
+  return { teams, ignored };
+}
+
+// 大学名（なければサークル名）から登録サークルを探す。1 つに決まらないときは候補を返す
+function matchCardCircle(circles, team) {
+  const norm = s => normalize(s).replace(/應/g, '応').replace(/[()（）「」・\-‐ー−/!！.。]/g, '');
+  const base = s => norm(s).replace(/(大学|大)(?=$|.*きゃんぱす$)/, '');
+  const keys = c => [c.university, c.name, CARD_ENTRY_NAMES[c.id], c.university_kana].filter(Boolean);
+  const tries = [];
+  for (const q of [team.univ, team.circle].filter(Boolean)) {
+    const n = norm(q), b = base(q);
+    tries.push(c => keys(c).some(k => norm(k) === n));
+    if (b.length >= 2) {
+      tries.push(c => base(c.university) === b);
+      tries.push(c => keys(c).some(k => norm(k).includes(b)));
+    }
+    // 「KUSC（京都大学）」のように、登録名を含む長い書き方
+    tries.push(c => keys(c).some(k => norm(k).length >= 3 && n.includes(norm(k))));
+  }
+  let amb = null;
+  for (const t of tries) {
+    const hit = circles.filter(t);
+    if (hit.length === 1) return { circle: hit[0], candidates: hit };
+    if (hit.length > 1 && !amb) amb = hit;
+  }
+  return { circle: null, candidates: amb || [] };
+}
+
+const loadCardImage = src => new Promise((ok, ng) => {
+  const im = new Image();
+  im.onload = () => ok(im);
+  im.onerror = () => ng(new Error('画像を読み込めませんでした'));
+  im.src = src;
+});
+const cardAssets = {};
+function cardAsset(name) {
+  return cardAssets[name] || (cardAssets[name] = loadCardImage(`card/${name}.webp`).catch(e => { delete cardAssets[name]; throw new Error('テンプレート画像を読み込めませんでした'); }));
+}
+// 高画質ロゴの一覧（ID → 作成時のロゴの版）。サイトのロゴが差し替わったら版が変わるので、古い高画質版は使わない
+let cardLogoList = null;
+async function cardLogoSrc(c) {
+  if (!c || !c.logo) return null;
+  if (!cardLogoList) {
+    try { const r = await fetch('card/logos.json'); cardLogoList = r.ok ? await r.json() : {}; } catch (e) { return { src: c.logo, hi: false }; }
+  }
+  return cardLogoList[c.id] === c.logo_ver ? { src: `card/logos/${c.id}.webp`, hi: true } : { src: c.logo, hi: false };
+}
+
+// ロゴの下ごしらえ: 透過ロゴは余白を落とし、四角い画像は「円の外側が無地なら丸く、そうでなければ四角のまま」にする
+function prepareCardLogo(im, shape) {
+  const k = Math.min(1, 800 / Math.max(im.naturalWidth, im.naturalHeight));
+  const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+  const cv = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(im, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, clear = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (d[(y * w + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } else clear++;
+  }
+  if (x1 < 0) return null;
+  const cut = clear > w * h * 0.01;                       // 背景が透けている画像か
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, side = Math.max(bw, bh);
+  let round = false, clip = false, sx = x0, sy = y0, sw = bw, sh = bh;
+  if (cut) {
+    let r2 = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (d[(y * w + x) * 4 + 3] > 20) r2 = Math.max(r2, (x - cx) ** 2 + (y - cy) ** 2);
+    round = Math.sqrt(r2) < side * 0.54;
+  } else {
+    const r = Math.min(bw, bh) / 2, out = [];
+    for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2)
+      if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) out.push((y * w + x) * 4);
+    const mean = [0, 1, 2].map(i => out.reduce((s, o) => s + d[o + i], 0) / Math.max(1, out.length));
+    const off = out.filter(o => Math.max(...mean.map((m, i) => Math.abs(d[o + i] - m))) > 28).length;
+    clip = off <= out.length * 0.01;
+  }
+  if (shape === 'round') clip = true;
+  if (shape === 'square') clip = false;
+  if (clip) { const m = Math.min(bw, bh); sx = cx + .5 - m / 2; sy = cy + .5 - m / 2; sw = sh = m; round = true; }
+  const s = (round ? 640 : 540) / Math.max(sw, sh), dw = Math.round(sw * s), dh = Math.round(sh * s), P = 10;
+  // 絵柄の形に合わせて白いフチを付ける
+  const body = Object.assign(document.createElement('canvas'), { width: dw + P * 2, height: dh + P * 2 });
+  const b = body.getContext('2d');
+  b.imageSmoothingQuality = 'high';
+  if (clip) { b.beginPath(); b.arc(P + dw / 2, P + dh / 2, dw / 2, 0, Math.PI * 2); b.clip(); }
+  b.drawImage(cv, sx, sy, sw, sh, P, P, dw, dh);
+  const sil = Object.assign(document.createElement('canvas'), { width: body.width, height: body.height });
+  const q = sil.getContext('2d');
+  q.drawImage(body, 0, 0);
+  q.globalCompositeOperation = 'source-in';
+  q.fillStyle = '#fff';
+  q.fillRect(0, 0, sil.width, sil.height);
+  const out = Object.assign(document.createElement('canvas'), { width: body.width, height: body.height });
+  const o = out.getContext('2d');
+  for (let i = 0; i < 32; i++) o.drawImage(sil, 6 * Math.cos(i * Math.PI / 16), 6 * Math.sin(i * Math.PI / 16));
+  o.drawImage(body, 0, 0);
+  return out;
+}
+
+const cardFont = px => `900 ${px}px "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", sans-serif`;
+async function drawCard(teams, when) {
+  const { W, H, PLATE, LABEL, SLOPE, LOGO } = CARD;
+  const layout = Math.max(...teams.map(t => t.subs.length)) > 1 ? 3 : 1;
+  const text = teams.map(t => [t.univ, t.circle, ...t.players, ...t.subs].join('')).join('') + '国';
+  const [bg, front, logos] = await Promise.all([
+    cardAsset('bg'), cardAsset(`front${layout}`),
+    Promise.all(teams.map(t => t.logo ? loadCardImage(t.logo) : null)),
+    document.fonts.load(cardFont(48), text).catch(() => {}),
+  ]);
+  const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const g = cv.getContext('2d');
+  g.drawImage(bg, 0, 0, W, H);
+  logos.forEach((im, i) => {
+    const l = im && prepareCardLogo(im, teams[i].shape);
+    if (!l) return;
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.67)'; g.shadowBlur = 24; g.shadowOffsetX = 5; g.shadowOffsetY = 7;
+    g.drawImage(l, LOGO[i][0] - l.width / 2, LOGO[i][1] - l.height / 2);
+    g.restore();
+  });
+  g.drawImage(front, 0, 0, W, H);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  // 枠に収まるまで文字を縮め、上下は「国」の字の中心で揃える
+  const put = (s, x, y, max, px) => {
+    if (!s) return;
+    g.font = cardFont(px);
+    while (g.measureText(s).width > max && px > 14) g.font = cardFont(--px);
+    const m = g.measureText('国');
+    g.fillText(s, x, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+  };
+  // 日時（任意）。両ロゴの間、VS のすぐ上に、他の帯と同じ紺の斜め帯で置く
+  if (when) {
+    const x = 960, y = 316, w = 356, h = 76, d = h * SLOPE;
+    const quad = (l, r) => { g.beginPath(); g.moveTo(l - d / 2, y - h / 2); g.lineTo(r - d / 2, y - h / 2); g.lineTo(r + d / 2, y + h / 2); g.lineTo(l + d / 2, y + h / 2); g.closePath(); g.fill(); };
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.67)'; g.shadowBlur = 20; g.shadowOffsetX = 4; g.shadowOffsetY = 6;
+    g.fillStyle = '#fff'; quad(x - w / 2, x + w / 2);
+    g.restore();
+    g.fillStyle = CARD.NAVY; quad(x - w / 2 + 8, x + w / 2 - 8);
+    g.fillStyle = '#fff'; put(when, x, y, w - 48, 54);
+  }
+  const { rh, gap, sub } = CARD_LAYOUT[layout], total = 3 * (rh + gap) + sub;
+  teams.forEach((t, i) => {
+    const L = i === 0, top = L ? H - 12 - total : 12;
+    const bx = L ? 760 : 1160, by = L ? 0 : H - 150;
+    put(t.univ, bx, by + 31, 900, 38);
+    put(t.circle, bx, by + 95, 900, 78);
+    const inner = PLATE - rh * SLOPE, nx = inner / 2 + 4;
+    t.players.forEach((n, r) => put(n, L ? nx : W - nx, top + r * (rh + gap) + rh / 2, inner - 24, 48));
+    const si = PLATE - sub * SLOPE - LABEL, sx = LABEL + si / 2, n = t.subs.length;
+    const step = Math.min(46, (sub - 4) / Math.max(1, n));
+    t.subs.forEach((s, r) => put(s, L ? sx : W - sx, top + 3 * (rh + gap) + sub / 2 + (r - (n - 1) / 2) * step, si - 16, n === 1 ? 40 : Math.min(36, Math.floor(step * .8))));
+  });
+  return { canvas: cv, layout };
+}
+
+function cardPanelHtml() {
+  const side = (i, label) => `<fieldset class="cg-side cg-${i ? 'red' : 'blue'}"><legend>${label}</legend>
+    <div class="field"><label for="cgCircle${i}">登録サークル</label><select id="cgCircle${i}"></select></div>
+    <div class="field"><label for="cgUniv${i}">大学名</label><input id="cgUniv${i}" maxlength="60"></div>
+    <div class="field"><label for="cgName${i}">サークル名</label><input id="cgName${i}" maxlength="80"></div>
+    ${[0, 1, 2].map(p => `<div class="field"><label for="cgP${i}${p}">${p + 1}番手</label><input id="cgP${i}${p}" maxlength="40"></div>`).join('')}
+    <div class="field"><label for="cgSubs${i}">補欠（1 行に 1 人）</label><textarea id="cgSubs${i}" rows="3"></textarea></div>
+    <div class="field"><label for="cgShape${i}">ロゴの形</label><select id="cgShape${i}"><option value="auto">自動</option><option value="round">丸く切り抜く</option><option value="square">切り抜かない</option></select></div>
+    <div class="cg-logo"><label class="btn small-btn">ロゴ画像を差し替え<input id="cgFile${i}" type="file" accept="image/*" hidden></label>
+      <button type="button" class="btn small-btn" id="cgFileClear${i}" hidden>元に戻す</button></div>
+    <p class="muted small" id="cgLogoNote${i}"></p></fieldset>`;
+  return `<section class="panel tab-panel form" id="tab-card" hidden>
+    <h2 class="section-title">カード画像作成</h2>
+    <p class="muted small">両チームの応募テンプレートをまとめて貼り付けると、登録データからサークル名とロゴを探して対戦カードの画像を作ります。先に書いたチームが左（青）、次のチームが右（赤）です。拒否ステージは使いません。</p>
+    <div class="field"><label for="cgText">応募テンプレート（2 チーム分）</label>
+      <textarea id="cgText" rows="14" placeholder="大学名: ○○大学&#10;1番手: &#10;2番手: &#10;3番手: &#10;補欠: &#10;拒否ステージ: &#10;&#10;大学名: △△大学&#10;1番手: &#10;2番手: &#10;3番手: &#10;補欠: &#10;拒否ステージ: "></textarea></div>
+    <div class="field"><span class="label">カードに載せるサークル名</span><div class="seg">
+      <label><input type="radio" name="cgNameType" value="entry" checked><span>大会の参加名</span></label>
+      <label><input type="radio" name="cgNameType" value="site"><span>サイトの登録名</span></label></div></div>
+    <div class="field"><label for="cgWhen">VS の上に入れる日時（任意）</label><input id="cgWhen" type="datetime-local"></div>
+    <ul id="cgMsg" class="cg-msg" role="status"></ul>
+    <img id="cgPreview" class="cg-preview" alt="対戦カードのプレビュー" hidden>
+    <a class="btn primary block" id="cgSave" hidden>画像を保存（PNG）</a>
+    <h2 class="section-title bk-admin-title">内容の確認と修正</h2>
+    <p class="muted small">ここを直すと画像にすぐ反映されます。もう一度貼り付けると、貼り付けた内容に置き換わります。</p>
+    <div class="cg-sides">${side(0, '左（青）')}${side(1, '右（赤）')}</div>
+    <button type="button" class="btn block" id="cgSwap">左右を入れ替える</button>
+  </section>`;
+}
+
+function setupCard(alive) {
+  let circles = [], custom = [null, null], notes = [], timer = null, no = 0, url = null;
+  const byId = id => circles.find(c => c.id === Number(id));
+  const siteName = () => document.querySelector('[name=cgNameType]:checked').value === 'site';
+  const nameOf = c => (!siteName() && CARD_ENTRY_NAMES[c.id]) || c.name;
+  const lines = v => v.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const pick = (i, c) => { $(`cgCircle${i}`).value = c ? c.id : ''; if (c) { $(`cgUniv${i}`).value = c.university; $(`cgName${i}`).value = nameOf(c); } };
+  const clearFile = i => { custom[i] = null; $(`cgFile${i}`).value = ''; $(`cgFileClear${i}`).hidden = true; };
+
+  function read() {
+    const { teams, ignored } = parseCardText($('cgText').value);
+    notes = [];
+    if (!$('cgText').value.trim()) return schedule();
+    if (!teams.length) notes.push('「大学名:」で始まる行が見つかりません。テンプレートの形で貼り付けてください。');
+    if (teams.length === 1) notes.push('1 チーム分しか見つかりません。2 チーム分を続けて貼り付けてください。');
+    if (teams.length > 2) notes.push(`${teams.length} チーム分ありました。先頭の 2 チームで作っています。`);
+    if (ignored.length) notes.push(`読み取れなかった行があります：${ignored.slice(0, 3).join(' ／ ')}`);
+    [0, 1].forEach(i => {
+      const t = teams[i] || { univ: '', circle: '', players: ['', '', ''], subs: [] };
+      const { circle, candidates } = matchCardCircle(circles, t);
+      $(`cgUniv${i}`).value = t.univ; $(`cgName${i}`).value = t.circle;
+      if (String(circle ? circle.id : '') !== $(`cgCircle${i}`).value) clearFile(i);
+      pick(i, circle);
+      if (teams[i] && !circle) notes.push(candidates.length
+        ? `「${t.univ || t.circle}」に当てはまる登録サークルが複数あります（${candidates.slice(0, 4).map(c => c.university).join('、')}）。下の「登録サークル」で選んでください。`
+        : `「${t.univ || t.circle || '大学名なし'}」は登録サークルに見つかりません。下の「登録サークル」で選ぶか、サークル名とロゴを入れてください。`);
+      t.players.forEach((p, k) => { $(`cgP${i}${k}`).value = p; if (teams[i] && !p) notes.push(`${t.univ || `${i + 1} チーム目`} の ${k + 1} 番手が空です。`); });
+      $(`cgSubs${i}`).value = t.subs.join('\n');
+    });
+    schedule();
+  }
+  // 「2026-12-28T21:00」→「12/28 21:00」
+  const fmtWhen = v => { const m = v.match(/^\d+-(\d+)-(\d+)T(\d+:\d+)/); return m ? `${Number(m[1])}/${Number(m[2])} ${m[3]}` : ''; };
+  // PNG への変換に 1 秒ほどかかるので、その間は古い画像を保存できないようにする
+  const busy = on => { const b = $('cgSave'); b.style.pointerEvents = on ? 'none' : ''; b.style.opacity = on ? '.5' : ''; b.textContent = on ? '画像を作成中…' : '画像を保存（PNG）'; };
+  function schedule() { busy(true); clearTimeout(timer); timer = setTimeout(render, 200); }
+  async function render() {
+    const my = ++no;
+    const filled = [0, 1].some(i => $(`cgUniv${i}`) && $(`cgUniv${i}`).value.trim());
+    if (!alive()) return;
+    const msg = notes.slice();
+    const show = () => { $('cgMsg').innerHTML = msg.map(m => `<li>${esc(m)}</li>`).join(''); };
+    if (!filled) { $('cgPreview').hidden = $('cgSave').hidden = true; return show(); }
+    try {
+      const teams = await Promise.all([0, 1].map(async i => {
+        const c = byId($(`cgCircle${i}`).value), auto = custom[i] ? null : await cardLogoSrc(c);
+        return { univ: $(`cgUniv${i}`).value.trim(), circle: $(`cgName${i}`).value.trim(), players: [0, 1, 2].map(p => $(`cgP${i}${p}`).value.trim()),
+          subs: lines($(`cgSubs${i}`).value), shape: $(`cgShape${i}`).value, logo: custom[i] || (auto && auto.src),
+          note: custom[i] ? '差し替えた画像を使っています（このカードだけに使い、サイトには保存しません）。' : !auto ? 'ロゴがありません。' : auto.hi ? '' : '登録ロゴが小さいため、粗く見えることがあります。大きい画像があれば差し替えてください。' };
+      }));
+      const { canvas, layout } = await drawCard(teams, fmtWhen($('cgWhen').value));
+      const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
+      if (my !== no || !alive()) return;
+      teams.forEach((t, i) => { $(`cgLogoNote${i}`).textContent = t.note; });
+      if (layout === 3) msg.push('補欠が 2 人以上のチームがあるため、大きい補欠欄を使っています。');
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(blob);
+      $('cgPreview').src = $('cgSave').href = url;
+      $('cgSave').download = `対戦カード_${teams.map(t => t.univ || '未定').join('_vs_').replace(/[\\/:*?"<>|\s]/g, '')}.png`;
+      $('cgPreview').hidden = $('cgSave').hidden = false;
+      busy(false);
+    } catch (e) {
+      if (my !== no || !alive()) return;
+      $('cgPreview').hidden = $('cgSave').hidden = true;
+      msg.push(`画像を作れませんでした：${e.message}`);
+    }
+    show();
+  }
+
+  $('cgText').addEventListener('input', read);
+  $('cgWhen').addEventListener('input', schedule);
+  document.querySelectorAll('[name=cgNameType]').forEach(r => r.addEventListener('change', () => {
+    [0, 1].forEach(i => { const c = byId($(`cgCircle${i}`).value); if (c) $(`cgName${i}`).value = nameOf(c); });
+    schedule();
+  }));
+  [0, 1].forEach(i => {
+    $(`cgCircle${i}`).addEventListener('change', e => { clearFile(i); pick(i, byId(e.target.value)); notes = []; schedule(); });
+    [`cgUniv${i}`, `cgName${i}`, `cgP${i}0`, `cgP${i}1`, `cgP${i}2`, `cgSubs${i}`].forEach(id => $(id).addEventListener('input', () => { notes = []; schedule(); }));
+    $(`cgShape${i}`).addEventListener('change', schedule);
+    $(`cgFile${i}`).addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { custom[i] = r.result; $(`cgFileClear${i}`).hidden = false; schedule(); };
+      r.readAsDataURL(f);
+    });
+    $(`cgFileClear${i}`).addEventListener('click', () => { clearFile(i); schedule(); });
+  });
+  $('cgSwap').addEventListener('click', () => {
+    ['cgCircle', 'cgUniv', 'cgName', 'cgSubs', 'cgShape'].forEach(k => { const a = $(k + 0), b = $(k + 1); [a.value, b.value] = [b.value, a.value]; });
+    [0, 1, 2].forEach(p => { const a = $(`cgP0${p}`), b = $(`cgP1${p}`); [a.value, b.value] = [b.value, a.value]; });
+    custom.reverse();
+    [0, 1].forEach(i => { $(`cgFile${i}`).value = ''; $(`cgFileClear${i}`).hidden = !custom[i]; });
+    schedule();
+  });
+  // サークル一覧が読み込まれるたびに呼ばれる
+  return list => {
+    circles = list;
+    [0, 1].forEach(i => {
+      const s = $(`cgCircle${i}`), v = s.value;
+      s.innerHTML = '<option value="">（未登録・手入力）</option>' + circles.map(c => `<option value="${c.id}">${esc(c.university)} / ${esc(c.name)}</option>`).join('');
+      s.value = byId(v) ? v : '';
+    });
+  };
+}
+
 // ================================================================ 設定
 async function viewSettings(_, alive) {
   document.title = '設定 | スマサーGPA';
@@ -1227,6 +1582,7 @@ async function viewSettings(_, alive) {
     <button class="tab active" data-tab="circles">サークル管理</button>
     <button class="tab" data-tab="blocks">リーグフェーズ</button>
     <button class="tab" data-tab="bracket">スマサーリーグ</button>
+    <button class="tab" data-tab="card">カード画像作成</button>
     <button class="tab" data-tab="bonus">ボーナス付与</button>
     <button class="tab" data-tab="adjust">レート調整</button>
     <button class="tab" data-tab="simple">過去試合（±16）</button>
@@ -1285,6 +1641,8 @@ async function viewSettings(_, alive) {
     <h2 class="section-title bk-admin-title">保存済みの大会</h2>
     <ul id="lgList" class="admin-list"></ul>
   </section>
+
+  ${cardPanelHtml()}
 
   <form class="panel tab-panel form" id="tab-bonus" hidden>
     <h2 class="section-title">順位ボーナス付与</h2>
@@ -1399,6 +1757,7 @@ async function viewSettings(_, alive) {
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
   try { const t = sessionStorage.getItem('settingsTab'); if (t && $('tab-' + t)) showTab(t); } catch (e) {}
 
+  const updateCard = setupCard(alive);
   let blocks = [], bracket = null, leagues = null;
   async function reload() {
     const [list, bl, bk, lgs] = await Promise.all([fetchRanking(), fetchBlocks(), fetchBracket(), fetchLeagues()]);
@@ -1408,6 +1767,7 @@ async function viewSettings(_, alive) {
     bracket = bk;
     leagues = lgs;
     $('circleCount').textContent = `${circles.length} 件`;
+    updateCard(circles);
     renderAdminCircles();
     renderAdminBlocks(bl === null);
     renderAdminBracket();
